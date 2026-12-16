@@ -1,6 +1,16 @@
 import Link from "next/link";
 import { Suspense } from "react";
 
+import {
+  MARK_COLORS,
+  MARK_NOTE_OPACITY,
+  MARK_NOTE_PATHS,
+  MARK_NOTE_WIDTH,
+  MARK_REPORT_PATH,
+  MARK_REPORT_WIDTH,
+  MARK_TILE_RADIUS,
+  MARK_VIEWBOX,
+} from "@/components/brand/mark";
 import { WELCOME_HREF } from "@/features/onboarding/welcome";
 
 import { ActiveNav } from "./active-nav";
@@ -31,23 +41,28 @@ export function SiteHeader() {
   );
 }
 
-/** Five stacked bars for the five working days, the last one closing the week. */
+/** Fixed brand colors: the ink tile sits on light and dark headers alike. */
 function WeekwrapMark() {
   return (
-    <svg aria-hidden viewBox="0 0 20 20" className="text-accent size-5">
-      {[0, 1, 2, 3].map((index) => (
-        <rect
-          key={index}
-          x="2"
-          y={2 + index * 3.5}
-          width="16"
-          height="2"
-          rx="1"
-          fill="currentColor"
-          opacity={0.35}
-        />
-      ))}
-      <rect x="2" y="16" width="16" height="2" rx="1" fill="currentColor" />
+    <svg aria-hidden viewBox={MARK_VIEWBOX} className="size-6 shrink-0">
+      <rect width="64" height="64" rx={MARK_TILE_RADIUS} fill={MARK_COLORS.tile} />
+      <g
+        fill="none"
+        stroke={MARK_COLORS.notes}
+        strokeOpacity={MARK_NOTE_OPACITY}
+        strokeWidth={MARK_NOTE_WIDTH}
+        strokeLinecap="round"
+      >
+        {MARK_NOTE_PATHS.map((d) => (
+          <path key={d} d={d} />
+        ))}
+      </g>
+      <path
+        d={MARK_REPORT_PATH}
+        stroke={MARK_COLORS.report}
+        strokeWidth={MARK_REPORT_WIDTH}
+        strokeLinecap="round"
+      />
     </svg>
   );
 }
