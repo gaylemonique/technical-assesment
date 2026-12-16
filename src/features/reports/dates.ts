@@ -22,6 +22,13 @@ export function mondayOf(date: Date): string {
   return toIsoDate(local);
 }
 
+/** Shifts a YYYY-MM-DD date by whole weeks (negative goes back). */
+export function addWeeks(iso: string, weeks: number): string {
+  const date = parseIsoDate(iso);
+  date.setDate(date.getDate() + weeks * 7);
+  return toIsoDate(date);
+}
+
 const dayFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
 const fullFormat = new Intl.DateTimeFormat("en-US", {
   month: "short",

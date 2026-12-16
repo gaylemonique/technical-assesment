@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Client } from "@/features/clients/schemas";
 
+import { addWeeks, formatWeekRange, mondayOf } from "../dates";
 import { SAMPLE_NOTES } from "../sample-notes";
 import { NewReportForm } from "./new-report-form";
 
@@ -81,11 +82,20 @@ describe("NewReportForm", () => {
     expect(screen.getByRole("radio", { name: "Formal" })).toBeChecked();
   });
 
-  it("defaults the week to a Monday", () => {
+  it("defaults to this week and steps back a week at a time", async () => {
+    const user = userEvent.setup();
     render(<NewReportForm clients={clients} />);
-    const value = (screen.getByLabelText("Week") as HTMLInputElement).value;
-    const [year, month, day] = value.split("-").map(Number);
-    expect(new Date(year, month - 1, day).getDay()).toBe(1);
+    const thisWeek = mondayOf(new Date());
+    const week = screen.getByRole("group", { name: "Week" });
+
+    expect(week).toHaveTextContent(formatWeekRange(thisWeek));
+    expect(screen.getByRole("button", { name: "Next week" })).toBeDisabled();
+
+    await user.click(screen.getByRole("button", { name: "Previous week" }));
+    expect(week).toHaveTextContent(formatWeekRange(addWeeks(thisWeek, -1)));
+
+    await user.click(screen.getByRole("button", { name: "Back to this week" }));
+    expect(week).toHaveTextContent(formatWeekRange(thisWeek));
   });
 
   it("generates the report and opens it", async () => {
@@ -121,20 +131,42 @@ describe("NewReportForm", () => {
     expect(router.push).toHaveBeenCalled();
   });
 
-  it("asks for a first client when there are none", async () => {
-    clientActions.createClientAction.mockResolvedValue({ ok: true, data: clients[1] });
+  it("lets a first-time user name the client and generate in one step", async () => {
+    clientActions.createClientAction.mockResolvedValue({ ok: true, data: clients[0] });
     const user = userEvent.setup();
     render(<NewReportForm clients={[]} />);
 
-    expect(screen.getByRole("heading", { name: "First, who is the report for?" })).toBeVisible();
-    await user.click(screen.getByRole("button", { name: "Add client and continue" }));
-    expect(screen.getByText("Client name is required.")).toBeInTheDocument();
-    expect(clientActions.createClientAction).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Paste sample notes" }));
+    expect(generate()).toBeDisabled();
 
-    await user.type(screen.getByLabelText("Client name"), "Brightline Legal");
-    await user.click(screen.getByRole("button", { name: "Add client and continue" }));
+    await user.type(screen.getByLabelText("Who is it for?"), "  Acme Coaching ");
+    await user.click(generate());
 
-    expect(await screen.findByLabelText("Client")).toHaveValue(clients[1].id);
-    expect(screen.getByRole("radio", { name: "Formal" })).toBeChecked();
+    expect(clientActions.createClientAction).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "Acme Coaching", tone: "friendly" }),
+    );
+    expect(reportActions.generateReportAction).toHaveBeenCalledWith(
+      expect.objectContaining({ clientId: clients[0].id, rawNotes: SAMPLE_NOTES }),
+    );
+    expect(router.push).toHaveBeenCalledWith("/reports/8d0f7a4e-5c1b-4e7a-9a43-0d6b2c3f1a11");
+  });
+
+  it("shows a duplicate client name on the name field and skips generation", async () => {
+    clientActions.createClientAction.mockResolvedValue({
+      ok: false,
+      error: { code: "CONFLICT", message: "You already have a client with that name." },
+    });
+    const user = userEvent.setup();
+    render(<NewReportForm clients={[]} />);
+
+    await user.click(screen.getByRole("button", { name: "Paste sample notes" }));
+    await user.type(screen.getByLabelText("Who is it for?"), "Acme Coaching");
+    await user.click(generate());
+
+    expect(
+      await screen.findByText("You already have a client with that name."),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("Who is it for?")).toHaveAttribute("aria-invalid", "true");
+    expect(reportActions.generateReportAction).not.toHaveBeenCalled();
   });
 });
