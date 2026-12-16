@@ -1,7 +1,12 @@
 import "server-only";
 
+import { getClient } from "@/features/clients/queries";
+import { AppError } from "@/lib/action-result";
+import { generateReportContent, type ReportGenerator } from "@/lib/ai/report-generator";
 import type { SupabaseServerClient } from "@/lib/supabase/server";
 
+import { changedFields, isContentEdited } from "./diff";
+import * as repo from "./repository";
 import type {
   GenerateReportInput,
   MarkReportCopiedInput,
@@ -14,49 +19,174 @@ import type {
  * Report use cases. Callers (server actions) have already validated input and
  * resolved the user. Throw AppError for expected failures.
  *
- * CONTRACT STUBS: implemented by the backend workstream.
+ * `deps.generate` lets tests swap in a fake so they never call Claude.
  */
+
+export type ReportServiceDeps = { generate?: ReportGenerator };
+
+const REPORT_NOT_FOUND = "That report no longer exists.";
+const CLIENT_NOT_FOUND = "That client no longer exists.";
+
+async function requireReport(supabase: SupabaseServerClient, reportId: string): Promise<Report> {
+  const report = await repo.findReportById(supabase, reportId);
+  if (!report) throw new AppError("NOT_FOUND", REPORT_NOT_FOUND);
+  return report;
+}
+
+async function requireClient(supabase: SupabaseServerClient, clientId: string) {
+  const client = await getClient(supabase, clientId);
+  if (!client) throw new AppError("NOT_FOUND", CLIENT_NOT_FOUND);
+  return client;
+}
 
 /** Generate a draft from raw notes with the AI, store it, log a `generated` event. */
 export async function generateReport(
-  _supabase: SupabaseServerClient,
-  _userId: string,
-  _input: GenerateReportInput,
+  supabase: SupabaseServerClient,
+  userId: string,
+  input: GenerateReportInput,
+  deps: ReportServiceDeps = {},
 ): Promise<Report> {
-  throw new Error("Not implemented: generateReport");
+  const generate = deps.generate ?? generateReportContent;
+  const client = await requireClient(supabase, input.clientId);
+
+  const result = await generate({
+    rawNotes: input.rawNotes,
+    tone: input.tone,
+    weekStart: input.weekStart,
+    clientName: client.name,
+    contactName: client.contactName,
+    styleNotes: client.styleNotes,
+  });
+
+  const report = await repo.insertReport(supabase, userId, {
+    clientId: client.id,
+    weekStart: input.weekStart,
+    rawNotes: input.rawNotes,
+    tone: input.tone,
+    content: result.content,
+    model: result.model,
+    generationMs: result.durationMs,
+    inputTokens: result.inputTokens,
+    outputTokens: result.outputTokens,
+  });
+
+  await repo.insertReportEvent(supabase, userId, report.id, "generated", {
+    durationMs: result.durationMs,
+    model: result.model,
+    inputTokens: result.inputTokens,
+    outputTokens: result.outputTokens,
+  });
+
+  return report;
 }
 
-/** Re-run generation for an existing report (optionally new tone), log `regenerated`. */
+/**
+ * Re-run generation for an existing report (optionally new tone), log `regenerated`.
+ * Replaces both generated_content and final_content, so earlier edits are discarded.
+ */
 export async function regenerateReport(
-  _supabase: SupabaseServerClient,
-  _userId: string,
-  _input: RegenerateReportInput,
+  supabase: SupabaseServerClient,
+  userId: string,
+  input: RegenerateReportInput,
+  deps: ReportServiceDeps = {},
 ): Promise<Report> {
-  throw new Error("Not implemented: regenerateReport");
+  const generate = deps.generate ?? generateReportContent;
+  const existing = await requireReport(supabase, input.reportId);
+  const client = await requireClient(supabase, existing.clientId);
+  const tone = input.tone ?? existing.tone;
+
+  const result = await generate({
+    rawNotes: existing.rawNotes,
+    tone,
+    weekStart: existing.weekStart,
+    clientName: client.name,
+    contactName: client.contactName,
+    styleNotes: client.styleNotes,
+  });
+
+  const report = await repo.updateReportRow(supabase, userId, existing.id, {
+    tone,
+    generatedContent: result.content,
+    finalContent: result.content,
+    model: result.model,
+    generationMs: result.durationMs,
+    inputTokens: result.inputTokens,
+    outputTokens: result.outputTokens,
+  });
+  if (!report) throw new AppError("NOT_FOUND", REPORT_NOT_FOUND);
+
+  await repo.insertReportEvent(supabase, userId, report.id, "regenerated", {
+    durationMs: result.durationMs,
+    model: result.model,
+    inputTokens: result.inputTokens,
+    outputTokens: result.outputTokens,
+    tone,
+    previousTone: existing.tone,
+  });
+
+  return report;
 }
 
-/** Save the user's edits to final_content, log `edited`. */
+/**
+ * Save the user's edits to final_content, log `edited`. A save with no changes
+ * is a no-op so autosave can't inflate the edit count.
+ */
 export async function updateReportContent(
-  _supabase: SupabaseServerClient,
-  _userId: string,
-  _input: UpdateReportContentInput,
+  supabase: SupabaseServerClient,
+  userId: string,
+  input: UpdateReportContentInput,
 ): Promise<Report> {
-  throw new Error("Not implemented: updateReportContent");
+  const existing = await requireReport(supabase, input.reportId);
+  const fields = changedFields(existing.finalContent, input.content);
+  if (fields.length === 0) return existing;
+
+  const report = await repo.updateReportRow(supabase, userId, existing.id, {
+    finalContent: input.content,
+  });
+  if (!report) throw new AppError("NOT_FOUND", REPORT_NOT_FOUND);
+
+  await repo.insertReportEvent(supabase, userId, report.id, "edited", {
+    changedFieldCount: fields.length,
+    changedFields: fields,
+  });
+
+  return report;
 }
 
-/** Record that the user copied the report out, set copied_at, log `copied`. */
+/**
+ * Record that the user copied the report out, log `copied` every time.
+ * copied_at keeps the FIRST copy time: it marks when the report first went out
+ * and doesn't move on re-copies. Each copy is still logged as an event.
+ */
 export async function markReportCopied(
-  _supabase: SupabaseServerClient,
-  _userId: string,
-  _input: MarkReportCopiedInput,
+  supabase: SupabaseServerClient,
+  userId: string,
+  input: MarkReportCopiedInput,
 ): Promise<void> {
-  throw new Error("Not implemented: markReportCopied");
+  const report = await requireReport(supabase, input.reportId);
+
+  if (report.copiedAt === null) {
+    await repo.updateReportRow(
+      supabase,
+      userId,
+      report.id,
+      { copiedAt: new Date().toISOString() },
+      // A concurrent copy may have set it first; that one wins.
+      { onlyIfNotCopied: true },
+    );
+  }
+
+  await repo.insertReportEvent(supabase, userId, report.id, "copied", {
+    format: input.format,
+    edited: isContentEdited(report.generatedContent, report.finalContent),
+  });
 }
 
 export async function deleteReport(
-  _supabase: SupabaseServerClient,
-  _userId: string,
-  _reportId: string,
+  supabase: SupabaseServerClient,
+  userId: string,
+  reportId: string,
 ): Promise<void> {
-  throw new Error("Not implemented: deleteReport");
+  const deleted = await repo.deleteReportRow(supabase, userId, reportId);
+  if (!deleted) throw new AppError("NOT_FOUND", REPORT_NOT_FOUND);
 }
