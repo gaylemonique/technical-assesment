@@ -1,0 +1,97 @@
+import { z } from "zod";
+
+export const REPORT_TONES = ["formal", "friendly", "concise"] as const;
+export const reportToneSchema = z.enum(REPORT_TONES);
+export type ReportTone = z.infer<typeof reportToneSchema>;
+
+export const RAW_NOTES_MAX = 20_000;
+
+/**
+ * The structured report the AI produces and the user edits.
+ *
+ * Every field is required (nullable instead of optional) so the same schema
+ * can be used as the Claude structured-output format.
+ */
+export const reportContentSchema = z.object({
+  subject: z.string().min(1).max(200),
+  summary: z.string().min(1).max(1200),
+  accomplishments: z.array(z.string().min(1).max(400)).max(20),
+  inProgress: z.array(z.string().min(1).max(400)).max(20),
+  blockers: z
+    .array(
+      z.object({
+        issue: z.string().min(1).max(400),
+        ask: z.string().max(400).nullable(),
+      }),
+    )
+    .max(10),
+  nextWeek: z.array(z.string().min(1).max(400)).max(20),
+  hoursWorked: z.number().min(0).max(168).nullable(),
+});
+export type ReportContent = z.infer<typeof reportContentSchema>;
+
+/** ISO date (YYYY-MM-DD) of the Monday the report covers. */
+export const weekStartSchema = z.iso.date();
+
+export const generateReportInputSchema = z.object({
+  clientId: z.uuid(),
+  weekStart: weekStartSchema,
+  rawNotes: z.string().trim().min(20, "Add a bit more detail (20+ characters).").max(RAW_NOTES_MAX),
+  tone: reportToneSchema,
+});
+export type GenerateReportInput = z.infer<typeof generateReportInputSchema>;
+
+export const regenerateReportInputSchema = z.object({
+  reportId: z.uuid(),
+  tone: reportToneSchema.optional(),
+});
+export type RegenerateReportInput = z.infer<typeof regenerateReportInputSchema>;
+
+export const updateReportContentInputSchema = z.object({
+  reportId: z.uuid(),
+  content: reportContentSchema,
+});
+export type UpdateReportContentInput = z.infer<typeof updateReportContentInputSchema>;
+
+export const COPY_FORMATS = ["email", "slack"] as const;
+export const copyFormatSchema = z.enum(COPY_FORMATS);
+export type CopyFormat = z.infer<typeof copyFormatSchema>;
+
+export const markReportCopiedInputSchema = z.object({
+  reportId: z.uuid(),
+  format: copyFormatSchema,
+});
+export type MarkReportCopiedInput = z.infer<typeof markReportCopiedInputSchema>;
+
+/** A report as the UI sees it. */
+export type Report = {
+  id: string;
+  clientId: string;
+  clientName: string;
+  weekStart: string;
+  rawNotes: string;
+  tone: ReportTone;
+  generatedContent: ReportContent;
+  finalContent: ReportContent;
+  model: string;
+  generationMs: number;
+  copiedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type ReportSummary = Pick<
+  Report,
+  "id" | "clientId" | "clientName" | "weekStart" | "createdAt" | "copiedAt"
+> & { subject: string };
+
+/** Aggregates behind the "is it working?" dashboard. */
+export type UsageStats = {
+  reportsGenerated: number;
+  reportsCopied: number;
+  regenerations: number;
+  /** Median ms from submit to draft, null with no reports. */
+  medianGenerationMs: number | null;
+  /** Share of copied reports sent without edits, 0..1, null with none copied. */
+  copiedUneditedRate: number | null;
+};
