@@ -1,26 +1,102 @@
 @import "tailwindcss";
 
+/*
+ * Design tokens. One restrained accent (ledger green) on a cool paper ground;
+ * the serif is reserved for the report preview, the thing the client reads.
+ * Every text/background pair below meets WCAG AA (≥ 4.5:1).
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --paper: #f6f7f5;
+  --surface: #ffffff;
+  --surface-muted: #eef1ee;
+  --ink: #17201d;
+  --ink-muted: #56625d;
+  --line: #d9dfdb;
+  --line-strong: #b4beb9;
+  --accent: #0e6655;
+  --accent-hover: #0a5245;
+  --accent-ink: #ffffff;
+  --accent-soft: #e2efeb;
+  --danger: #b42318;
+  --danger-soft: #fdecea;
+  --warning: #7a4f00;
+  --warning-soft: #fbf1dc;
+  color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --paper: #111614;
+    --surface: #181e1c;
+    --surface-muted: #212926;
+    --ink: #e4ebe7;
+    --ink-muted: #9caaa4;
+    --line: #2b3431;
+    --line-strong: #43504b;
+    --accent: #6cc8b1;
+    --accent-hover: #8ad6c3;
+    --accent-ink: #0b1a16;
+    --accent-soft: #1a2f29;
+    --danger: #f19087;
+    --danger-soft: #3a1d1a;
+    --warning: #e6bb62;
+    --warning-soft: #33290f;
+    color-scheme: dark;
+  }
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+
+  --font-sans: var(--font-plex-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-source-serif), ui-serif, Georgia, serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+}
+
+/* Shared keyboard focus treatment for every interactive element. */
+@utility focus-ring {
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  &:focus-visible {
+    outline-color: var(--accent);
   }
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+
+::selection {
+  background: var(--accent-soft);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
