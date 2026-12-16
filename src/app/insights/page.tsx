@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Insights" };
 
 export default function InsightsPage() {
   return (
-    <div className="max-w-4xl">
+    <div>
       <PageHeader
         title="Insights"
         description="Is Weekwrap saving you time? These numbers come from the reports you generate and copy."

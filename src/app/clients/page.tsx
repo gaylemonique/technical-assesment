@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Clients" };
 
 export default function ClientsPage() {
   return (
-    <div className="max-w-3xl">
+    <div>
       <PageHeader
         title="Clients"
         description="Each client's tone and style notes shape every report Weekwrap drafts for them."

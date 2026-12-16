@@ -1,6 +1,25 @@
 import { describe, expect, it } from "vitest";
 
-import { formatDuration, formatWeekRange, mondayOf, parseIsoDate, toIsoDate } from "./dates";
+import {
+  addWeeks,
+  formatDuration,
+  formatWeekRange,
+  mondayOf,
+  parseIsoDate,
+  toIsoDate,
+} from "./dates";
+
+describe("addWeeks", () => {
+  it("moves whole weeks across month and year boundaries", () => {
+    expect(addWeeks("2026-12-28", 1)).toBe("2027-01-04");
+    expect(addWeeks("2027-01-04", -1)).toBe("2026-12-28");
+  });
+
+  it("stays on the same weekday across a daylight-saving change", () => {
+    expect(addWeeks("2026-03-02", 1)).toBe("2026-03-09");
+    expect(addWeeks("2026-10-26", 1)).toBe("2026-11-02");
+  });
+});
 
 describe("mondayOf", () => {
   it("returns the same day for a Monday", () => {

@@ -68,21 +68,21 @@ export function Dialog({
         if (!dismissible) event.preventDefault();
       }}
       className={cn(
-        "border-line bg-surface text-ink m-auto w-[calc(100%-2rem)] max-w-md rounded-lg border p-0 shadow-xl",
-        "backdrop:bg-ink/40",
+        "bg-surface text-ink m-auto w-[calc(100%-2rem)] max-w-md rounded-lg border border-transparent p-0 shadow-[var(--shadow-overlay)]",
+        "max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain",
         className,
       )}
     >
-      <div className="space-y-4 p-6">
+      <div className="space-y-4 p-5 sm:p-6">
         <div className="flex items-start justify-between gap-4">
-          <h2 id={titleId} className="text-lg font-semibold">
+          <h2 id={titleId} className="text-section font-semibold">
             {title}
           </h2>
           <button
             type="button"
             onClick={onClose}
             disabled={!dismissible}
-            className="focus-ring text-ink-muted hover:bg-surface-muted hover:text-ink -mt-1 -mr-2 rounded-md p-1.5 disabled:opacity-50"
+            className="focus-ring pressable text-ink-muted hover:bg-surface-muted hover:text-ink -mt-1 -mr-2 rounded-md p-1.5 disabled:opacity-50"
           >
             <X aria-hidden className="size-4" />
             <span className="sr-only">Close</span>
@@ -94,7 +94,12 @@ export function Dialog({
           </div>
         )}
         {children}
-        {footer && <div className="flex flex-wrap justify-end gap-2 pt-2">{footer}</div>}
+        {/* Phones: full-width buttons, main action on top (it's last in the markup). */}
+        {footer && (
+          <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end [&>*]:w-full sm:[&>*]:w-auto">
+            {footer}
+          </div>
+        )}
       </div>
     </dialog>
   );

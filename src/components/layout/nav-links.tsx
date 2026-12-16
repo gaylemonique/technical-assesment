@@ -18,18 +18,19 @@ export function isActiveHref(pathname: string | null, href: string): boolean {
 /** Presentational nav; `pathname` is null while the active route is unknown. */
 export function NavLinks({ pathname }: { pathname: string | null }) {
   return (
-    <ul className="flex flex-wrap items-center gap-1">
+    // A soft pill group. Phones: full width with equal-width links, so all four fit at 320px.
+    <ul className="bg-surface sm:p-1-[var(--shadow-soft)] flex items-center rounded-full p-0.5 shadow sm:gap-0.5">
       {NAV_ITEMS.map((item) => {
         const active = isActiveHref(pathname, item.href);
         return (
-          <li key={item.href}>
+          <li key={item.href} className="flex-1 sm:flex-none">
             <Link
               href={item.href}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "focus-ring block rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
+                "focus-ring pressable hit-area block rounded-full px-1.5 py-1.5 text-center text-sm font-medium whitespace-nowrap sm:px-3.5",
                 active
-                  ? "bg-surface-muted text-ink"
+                  ? "bg-ink text-white"
                   : "text-ink-muted hover:bg-surface-muted hover:text-ink",
               )}
             >

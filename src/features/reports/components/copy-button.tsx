@@ -21,7 +21,7 @@ type CopyButtonProps = {
 
 export function CopyButton({ reportId, format, getText, onCopied, disabled }: CopyButtonProps) {
   const [status, setStatus] = useState<"idle" | "copied" | "error">("idle");
-  const [isRecording, startRecording] = useTransition();
+  const [, startRecording] = useTransition();
 
   useEffect(() => {
     if (status !== "copied") return;
@@ -49,9 +49,11 @@ export function CopyButton({ reportId, format, getText, onCopied, disabled }: Co
 
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <Button onClick={copy} disabled={disabled || isRecording}>
+      {/* Stays enabled while the copy is recorded: greying out right after a
+          successful copy reads as an error, and a second copy is harmless. */}
+      <Button onClick={copy} disabled={disabled}>
         {status === "copied" ? (
-          <Check aria-hidden className="size-4" />
+          <Check aria-hidden className="icon-enter size-4" />
         ) : (
           <Copy aria-hidden className="size-4" />
         )}

@@ -7,7 +7,7 @@ type AlertTone = "error" | "info" | "success";
 
 const tones: Record<AlertTone, { icon: typeof Info; classes: string }> = {
   error: { icon: CircleAlert, classes: "border-danger/40 bg-danger-soft text-ink" },
-  info: { icon: Info, classes: "border-line bg-surface-muted text-ink" },
+  info: { icon: Info, classes: "border-transparent bg-surface-muted text-ink" },
   success: { icon: CircleCheck, classes: "border-accent/40 bg-accent-soft text-ink" },
 };
 
@@ -25,7 +25,7 @@ export function Alert({ tone = "info", title, children, action, className }: Ale
   return (
     <div
       role={tone === "error" ? "alert" : "status"}
-      className={cn("flex gap-3 rounded-md border px-4 py-3 text-sm", classes, className)}
+      className={cn("fade-in flex gap-3 rounded-md border px-4 py-3 text-sm", classes, className)}
     >
       <Icon
         aria-hidden

@@ -17,10 +17,10 @@ export function ReportListSkeleton() {
   return (
     <LoadingRegion
       label="Loading reports"
-      className="border-line space-y-px overflow-hidden rounded-lg border"
+      className="divide-line bg-surface divide-y rounded-lg border border-transparent px-4 shadow-[var(--shadow-soft)] sm:px-5"
     >
       {Array.from({ length: 5 }, (_, index) => (
-        <div key={index} className="bg-surface space-y-2 px-5 py-4">
+        <div key={index} className="space-y-2 py-4">
           <Skeleton className="h-5 w-2/3" />
           <Skeleton className="h-4 w-1/3" />
         </div>
@@ -37,7 +37,7 @@ export function ReportEditorSkeleton() {
         <Skeleton className="h-8 w-56" />
         <Skeleton className="h-5 w-40" />
       </div>
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)]">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)]">
         <div className="space-y-6">
           <Skeleton className="h-12" />
           <Skeleton className="h-10" />

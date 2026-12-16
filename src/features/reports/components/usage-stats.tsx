@@ -68,7 +68,7 @@ export function UsageStatsView({ stats }: { stats: UsageStats }) {
       {buildMetrics(stats).map((metric) => (
         <div key={metric.label} className="border-line border-t py-6">
           <dt className="text-ink-muted text-sm font-medium">{metric.label}</dt>
-          <dd className="text-ink mt-1 text-[2.25rem] leading-none font-semibold tracking-tight tabular-nums">
+          <dd className="text-ink mt-1 text-[2rem] leading-none font-semibold tracking-tight tabular-nums">
             {metric.value}
           </dd>
           <dd className="text-ink-muted mt-2 max-w-sm text-sm">{metric.explanation}</dd>

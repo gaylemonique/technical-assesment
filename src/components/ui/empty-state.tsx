@@ -15,13 +15,15 @@ export function EmptyState({ icon: Icon, title, description, action, className }
   return (
     <div
       className={cn(
-        "border-line-strong flex flex-col items-start gap-3 rounded-lg border border-dashed px-6 py-10",
+        "bg-surface flex flex-col items-start gap-3 rounded-lg border border-transparent p-6 shadow-[var(--shadow-soft)]",
         className,
       )}
     >
-      <Icon aria-hidden className="text-ink-muted size-6" strokeWidth={1.5} />
+      <span className="bg-surface-muted text-ink-muted flex size-10 items-center justify-center rounded-full">
+        <Icon aria-hidden className="size-5" strokeWidth={1.5} />
+      </span>
       <div className="space-y-1">
-        <h2 className="text-ink text-lg font-semibold">{title}</h2>
+        <h2 className="text-ink text-section font-semibold">{title}</h2>
         <p className="text-ink-muted max-w-prose">{description}</p>
       </div>
       {action && <div className="pt-1">{action}</div>}

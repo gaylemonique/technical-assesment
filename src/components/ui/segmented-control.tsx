@@ -33,21 +33,21 @@ export function SegmentedControl<T extends string>({
   const name = useId();
   return (
     <fieldset className={cn("min-w-0", className)} disabled={disabled}>
-      <legend className={cn("text-ink mb-1.5 text-sm font-medium", hideLegend && "sr-only")}>
+      <legend className={cn("text-ink mb-2 text-sm font-medium", hideLegend && "sr-only")}>
         {legend}
       </legend>
-      <div className="border-line-strong bg-surface-muted inline-flex rounded-md border p-0.5">
+      <div className="inline-flex flex-wrap gap-2">
         {options.map((option) => {
           const checked = option.value === value;
           return (
             <label
               key={option.value}
               className={cn(
-                "relative cursor-pointer rounded-[5px] px-3 py-1.5 text-sm font-medium transition-colors",
-                "has-[input:focus-visible]:outline-accent outline-2 outline-offset-1 outline-transparent",
+                "pressable hit-area cursor-pointer rounded-full border px-3.5 py-1.5 text-sm font-medium",
+                "has-[input:focus-visible]:outline-accent outline-2 outline-offset-2 outline-transparent",
                 checked
-                  ? "bg-surface text-ink shadow-[0_0_0_1px_var(--line-strong)]"
-                  : "text-ink-muted hover:text-ink",
+                  ? "border-ink bg-ink text-white"
+                  : "bg-surface-muted text-ink-muted hover:text-ink hover:bg-ink/[0.07] border-transparent",
                 disabled && "cursor-not-allowed opacity-60",
               )}
             >

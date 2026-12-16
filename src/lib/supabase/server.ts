@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createServerClient } from "@supabase/ssr";
+import { io } from "next/cache";
 import { cookies } from "next/headers";
 
 import { publicEnv } from "@/lib/public-env";
@@ -16,6 +17,10 @@ export type SupabaseServerClient = Awaited<ReturnType<typeof createSupabaseServe
  */
 export async function createSupabaseServerClient() {
   const cookieStore = await cookies();
+  // With Partial Prefetching, cookies() can resolve during a prerender, and
+  // supabase-js reads Date.now() to check session expiry. io() keeps every
+  // query after this point at request time.
+  await io();
 
   return createServerClient<Database>(
     publicEnv.NEXT_PUBLIC_SUPABASE_URL,

@@ -173,17 +173,15 @@ export function ReportEditor({ report: initialReport, contactName }: ReportEdito
     <div onKeyDown={handleKeyDown}>
       <Link
         href="/reports"
-        className="focus-ring text-ink-muted hover:text-ink -ml-1 inline-flex items-center gap-1 rounded-md px-1 text-sm"
+        className="focus-ring hit-area text-ink-muted hover:text-ink -ml-1 inline-flex items-center gap-1 rounded-md px-1 text-sm"
       >
         <ChevronLeft aria-hidden className="size-4" />
         History
       </Link>
 
-      <header className="border-line mt-3 mb-8 flex flex-col gap-4 border-b pb-6 lg:flex-row lg:items-end lg:justify-between">
+      <header className="mt-3 mb-6 flex flex-col gap-3 sm:mb-8 lg:flex-row lg:items-end lg:justify-between">
         <div className="space-y-2">
-          <h1 className="text-[1.75rem] leading-tight font-semibold tracking-tight">
-            {report.clientName}
-          </h1>
+          <h1 className="text-title font-semibold sm:text-[1.875rem]">{report.clientName}</h1>
           <p className="text-ink-muted">Week of {formatWeekRange(report.weekStart)}</p>
           <div className="flex flex-wrap gap-2">
             <Badge>Drafted in {formatDuration(report.generationMs)}</Badge>
@@ -218,9 +216,9 @@ export function ReportEditor({ report: initialReport, contactName }: ReportEdito
 
       {notice && <Alert tone="success" title={notice} className="mb-6" />}
 
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)]">
-        <div className="min-w-0 space-y-8">
-          <div className="border-line bg-paper/95 sticky top-0 z-10 -mx-4 flex items-center justify-between gap-3 border-b px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-md sm:border sm:px-4">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)]">
+        <div className="min-w-0 space-y-5">
+          <div className="border-line bg-paper/90 sticky top-0 z-10 -mx-5 flex items-center justify-between gap-3 border-b px-5 py-3 backdrop-blur sm:mx-0 sm:px-0">
             <p aria-live="polite" className={cn("text-sm font-medium", status.tone)}>
               {status.text}
             </p>
@@ -305,7 +303,9 @@ export function ReportEditor({ report: initialReport, contactName }: ReportEdito
           </div>
         </div>
 
-        <aside className="min-w-0 space-y-6 lg:sticky lg:top-6 lg:self-start">
+        {/* Single column (phones, tablets): preview and Copy first, since reading
+            and copying is the main job there; the edit fields follow. */}
+        <aside className="order-first min-w-0 space-y-6 lg:sticky lg:top-6 lg:order-none lg:self-start">
           <ReportPreview
             reportId={report.id}
             content={content}
@@ -316,11 +316,11 @@ export function ReportEditor({ report: initialReport, contactName }: ReportEdito
             }}
           />
 
-          <details className="group border-line bg-surface rounded-md border">
-            <summary className="focus-ring text-ink cursor-pointer rounded-md px-4 py-3 text-sm font-medium select-none">
+          <details className="group border-line border-t">
+            <summary className="focus-ring text-ink cursor-pointer rounded-sm py-3 text-sm font-medium select-none">
               Original notes
             </summary>
-            <pre className="border-line text-ink-muted max-h-80 overflow-auto border-t px-4 py-3 font-sans text-sm leading-relaxed break-words whitespace-pre-wrap">
+            <pre className="text-ink-muted max-h-80 overflow-auto pb-3 font-sans text-sm leading-relaxed break-words whitespace-pre-wrap">
               {report.rawNotes}
             </pre>
           </details>

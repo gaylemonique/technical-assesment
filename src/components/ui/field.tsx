@@ -3,8 +3,10 @@ import type { ComponentProps } from "react";
 import { cn } from "@/lib/utils";
 
 const controlClasses = cn(
-  "focus-ring w-full rounded-md border border-line-strong bg-surface text-ink placeholder:text-ink-muted",
-  "transition-colors disabled:cursor-not-allowed disabled:opacity-60",
+  "w-full rounded-md border border-line-input bg-surface text-ink placeholder:text-ink-muted",
+  "transition-[border-color,box-shadow] duration-200 ease-[var(--ease-soft)] hover:border-ink-muted",
+  "outline-none focus-visible:border-accent focus-visible:shadow-[0_0_0_3px_var(--accent-soft)]",
+  "disabled:cursor-not-allowed disabled:opacity-60",
   "aria-invalid:border-danger",
 );
 
@@ -13,20 +15,22 @@ export function Label({ className, ...props }: ComponentProps<"label">) {
 }
 
 export function Input({ className, ...props }: ComponentProps<"input">) {
-  return <input className={cn(controlClasses, "h-10 px-3", className)} {...props} />;
+  return <input className={cn(controlClasses, "h-11 px-3.5 sm:h-10", className)} {...props} />;
 }
 
 export function Textarea({ className, ...props }: ComponentProps<"textarea">) {
   return (
     <textarea
-      className={cn(controlClasses, "min-h-24 px-3 py-2 leading-relaxed", className)}
+      className={cn(controlClasses, "min-h-24 px-3.5 py-3 leading-relaxed", className)}
       {...props}
     />
   );
 }
 
 export function Select({ className, ...props }: ComponentProps<"select">) {
-  return <select className={cn(controlClasses, "h-10 px-3 pr-8", className)} {...props} />;
+  return (
+    <select className={cn(controlClasses, "h-11 px-3.5 pr-8 sm:h-10", className)} {...props} />
+  );
 }
 
 /** Helper text under a field. Give it an id and point the control's aria-describedby at it. */
@@ -42,7 +46,7 @@ export function FieldError({
 }: Omit<ComponentProps<"p">, "children"> & { message?: string | null }) {
   if (!message) return null;
   return (
-    <p className={cn("text-danger text-sm font-medium", className)} {...props}>
+    <p className={cn("fade-in text-danger text-sm font-medium", className)} {...props}>
       {message}
     </p>
   );

@@ -6,23 +6,32 @@ import { useId, useState, useTransition, type FormEvent } from "react";
 
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { FieldError, FieldHint, Input, Label, Select, Textarea } from "@/components/ui/field";
 import { SegmentedControl } from "@/components/ui/segmented-control";
-import { ClientForm } from "@/features/clients/components/client-form";
+import { createClientAction } from "@/features/clients/actions";
 import type { Client } from "@/features/clients/schemas";
 import type { ActionError } from "@/lib/action-result";
 import { cn } from "@/lib/utils";
 
 import { generateReportAction } from "../actions";
-import { formatWeekRange, mondayOf, parseIsoDate } from "../dates";
+import { mondayOf } from "../dates";
 import { SAMPLE_NOTES } from "../sample-notes";
 import { generateReportInputSchema, RAW_NOTES_MAX, type ReportTone } from "../schemas";
 import { TONE_OPTIONS } from "../tones";
+import { WeekStepper } from "./week-stepper";
 
 const NOTES_MIN = 20;
+const CLIENT_NAME_MAX = 80;
+// The client may not exist yet on first run, so validate everything but its id.
+const draftSchema = generateReportInputSchema.omit({ clientId: true });
 
-export function NewReportForm({ clients }: { clients: Client[] }) {
+export function NewReportForm({
+  clients,
+  initialNotes = "",
+}: {
+  clients: Client[];
+  initialNotes?: string;
+}) {
   const id = useId();
   const router = useRouter();
   // A client created inline shows up here before the server list revalidates.
@@ -33,36 +42,24 @@ export function NewReportForm({ clients }: { clients: Client[] }) {
       : clients;
 
   const [clientId, setClientId] = useState(clients[0]?.id ?? "");
+  // First run: no clients yet, so the user just types a name and we save it on generate.
+  const [newClientName, setNewClientName] = useState("");
+  const [clientNameError, setClientNameError] = useState<string | null>(null);
   const [tone, setTone] = useState<ReportTone>(clients[0]?.tone ?? "friendly");
   const [weekStart, setWeekStart] = useState(() => mondayOf(new Date()));
-  const [rawNotes, setRawNotes] = useState("");
+  const [rawNotes, setRawNotes] = useState(initialNotes);
   const [notesTouched, setNotesTouched] = useState(false);
   const [error, setError] = useState<ActionError | null>(null);
   const [isPending, startTransition] = useTransition();
 
-  if (allClients.length === 0) {
-    return (
-      <Card aria-labelledby={`${id}-first-client`}>
-        <h2 id={`${id}-first-client`} className="text-lg font-semibold">
-          First, who is the report for?
-        </h2>
-        <p className="text-ink-muted mt-1 mb-6 max-w-prose">
-          Add the client you send Friday updates to. You can add more later.
-        </p>
-        <ClientForm
-          submitLabel="Add client and continue"
-          onSaved={(client) => {
-            setCreatedClient(client);
-            setClientId(client.id);
-            setTone(client.tone);
-          }}
-        />
-      </Card>
-    );
-  }
-
+  const needsClient = allClients.length === 0;
   const values = { clientId, weekStart, rawNotes, tone };
-  const isValid = generateReportInputSchema.safeParse(values).success;
+  const trimmedClientName = newClientName.trim();
+  const isValid =
+    draftSchema.safeParse(values).success &&
+    (needsClient
+      ? trimmedClientName.length > 0 && trimmedClientName.length <= CLIENT_NAME_MAX
+      : generateReportInputSchema.safeParse(values).success);
   const notesLength = rawNotes.length;
   const trimmedLength = rawNotes.trim().length;
   const notesError =
@@ -74,6 +71,8 @@ export function NewReportForm({ clients }: { clients: Client[] }) {
 
   const ids = {
     client: `${id}-client`,
+    clientHint: `${id}-client-hint`,
+    clientError: `${id}-client-error`,
     week: `${id}-week`,
     weekHint: `${id}-week-hint`,
     notes: `${id}-notes`,
@@ -88,16 +87,36 @@ export function NewReportForm({ clients }: { clients: Client[] }) {
     if (client) setTone(client.tone);
   }
 
-  function handleWeekChange(value: string) {
-    // Reports cover a Monday-to-Friday week, so snap any picked day to its Monday.
-    if (value) setWeekStart(mondayOf(parseIsoDate(value)));
-  }
-
   function generate() {
     if (!isValid || isPending) return;
     setError(null);
+    setClientNameError(null);
     startTransition(async () => {
-      const result = await generateReportAction(values);
+      let targetClientId = clientId;
+      if (needsClient) {
+        const created = await createClientAction({
+          name: trimmedClientName,
+          contactName: "",
+          tone,
+          styleNotes: "",
+        });
+        if (!created.ok) {
+          const nameMessage =
+            created.error.code === "CONFLICT"
+              ? created.error.message
+              : created.error.fieldErrors?.name?.[0];
+          if (nameMessage) setClientNameError(nameMessage);
+          else setError(created.error);
+          return;
+        }
+        // From here on the form behaves as if the client always existed, so a
+        // failed generation can be retried without creating a duplicate.
+        setCreatedClient(created.data);
+        setClientId(created.data.id);
+        targetClientId = created.data.id;
+      }
+
+      const result = await generateReportAction({ ...values, clientId: targetClientId });
       if (!result.ok) {
         setError(result.error);
         return;
@@ -115,47 +134,60 @@ export function NewReportForm({ clients }: { clients: Client[] }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate aria-describedby={ids.status} className="space-y-7">
-      <div className="grid gap-5 sm:grid-cols-2">
-        <div className="space-y-1.5">
-          <Label htmlFor={ids.client}>Client</Label>
-          <Select
-            id={ids.client}
-            value={clientId}
-            onChange={(event) => handleClientChange(event.target.value)}
-            disabled={isPending}
-          >
-            {allClients.map((client) => (
-              <option key={client.id} value={client.id}>
-                {client.name}
-              </option>
-            ))}
-          </Select>
-          <FieldHint>
-            <Link
-              href="/clients"
-              className="focus-ring hover:text-ink rounded-sm underline underline-offset-2"
+    <form onSubmit={handleSubmit} noValidate aria-describedby={ids.status} className="space-y-5">
+      <div className="grid gap-4 sm:grid-cols-2">
+        {needsClient ? (
+          <div className="space-y-1.5">
+            <Label htmlFor={ids.client}>Who is it for?</Label>
+            <Input
+              id={ids.client}
+              value={newClientName}
+              onChange={(event) => setNewClientName(event.target.value)}
+              maxLength={CLIENT_NAME_MAX}
+              autoComplete="organization"
+              placeholder="Client name, e.g. Acme Coaching"
+              aria-invalid={clientNameError ? true : undefined}
+              aria-describedby={
+                clientNameError ? `${ids.clientHint} ${ids.clientError}` : ids.clientHint
+              }
+              disabled={isPending}
+              required
+            />
+            <FieldHint id={ids.clientHint}>Saved for next time, so it&apos;s one click.</FieldHint>
+            <FieldError id={ids.clientError} message={clientNameError} />
+          </div>
+        ) : (
+          <div className="space-y-1.5">
+            <Label htmlFor={ids.client}>Client</Label>
+            <Select
+              id={ids.client}
+              value={clientId}
+              onChange={(event) => handleClientChange(event.target.value)}
+              disabled={isPending}
             >
-              Manage clients
-            </Link>
-          </FieldHint>
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor={ids.week}>Week</Label>
-          <Input
-            id={ids.week}
-            type="date"
-            value={weekStart}
-            onChange={(event) => handleWeekChange(event.target.value)}
-            aria-describedby={ids.weekHint}
-            disabled={isPending}
-            required
-            suppressHydrationWarning
-          />
-          <FieldHint id={ids.weekHint} suppressHydrationWarning>
-            {formatWeekRange(weekStart)}
-          </FieldHint>
-        </div>
+              {allClients.map((client) => (
+                <option key={client.id} value={client.id}>
+                  {client.name}
+                </option>
+              ))}
+            </Select>
+            <FieldHint>
+              <Link
+                href="/clients"
+                className="focus-ring hit-area hover:text-ink rounded-sm underline underline-offset-2"
+              >
+                Manage clients
+              </Link>
+            </FieldHint>
+          </div>
+        )}
+        <WeekStepper
+          labelId={ids.week}
+          hintId={ids.weekHint}
+          weekStart={weekStart}
+          onChange={setWeekStart}
+          disabled={isPending}
+        />
       </div>
 
       <div className="space-y-1.5">
@@ -168,7 +200,7 @@ export function NewReportForm({ clients }: { clients: Client[] }) {
               setNotesTouched(true);
             }}
             disabled={isPending}
-            className="focus-ring text-accent rounded-sm text-sm font-medium underline-offset-2 hover:underline disabled:opacity-50"
+            className="focus-ring hit-area text-accent shrink-0 rounded-sm text-sm font-medium whitespace-nowrap underline-offset-2 hover:underline disabled:opacity-50"
           >
             Paste sample notes
           </button>
@@ -178,12 +210,12 @@ export function NewReportForm({ clients }: { clients: Client[] }) {
           value={rawNotes}
           onChange={(event) => setRawNotes(event.target.value)}
           onBlur={() => setNotesTouched(true)}
-          rows={14}
+          rows={12}
           spellCheck
           placeholder={
             "Paste your notes as they are: bullet points, Slack snippets, half sentences.\n\nmon - inbox zero, booked Dana for the podcast\ntue - newsletter draft sent for review…"
           }
-          className="min-h-72 resize-y font-[inherit] text-[0.9375rem]"
+          className="min-h-48 resize-y font-[inherit] text-[0.9375rem] sm:min-h-64"
           aria-invalid={notesError ? true : undefined}
           aria-describedby={notesError ? `${ids.notesCount} ${ids.notesError}` : ids.notesCount}
           disabled={isPending}
@@ -211,17 +243,19 @@ export function NewReportForm({ clients }: { clients: Client[] }) {
         disabled={isPending}
       />
 
-      <div className="border-line space-y-4 border-t pt-6">
+      <div className="border-line space-y-3 border-t pt-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <Button type="submit" loading={isPending} disabled={!isValid} className="sm:min-w-44">
             {isPending ? "Drafting…" : "Generate report"}
           </Button>
-          <p id={ids.status} aria-live="polite" className="text-ink-muted text-sm">
+          <p id={ids.status} aria-live="polite" className="fade-in text-ink-muted text-sm">
             {isPending
               ? "Drafting your report… this usually takes 10 to 30 seconds."
               : isValid
                 ? null
-                : "Pick a client and add your notes to continue."}
+                : needsClient
+                  ? "Add a client name and your notes to continue."
+                  : "Pick a client and add your notes to continue."}
           </p>
         </div>
 
