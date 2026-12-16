@@ -87,6 +87,7 @@ export type Database = {
           copied_at: string | null;
           created_at: string;
           final_content: NonNullable<Json>;
+          follow_ups: NonNullable<Json>;
           generated_content: NonNullable<Json>;
           generation_ms: number;
           id: string;
@@ -105,6 +106,7 @@ export type Database = {
           copied_at?: string | null;
           created_at?: string;
           final_content: NonNullable<Json>;
+          follow_ups?: NonNullable<Json>;
           generated_content: NonNullable<Json>;
           generation_ms: number;
           id?: string;
@@ -122,6 +124,7 @@ export type Database = {
           copied_at?: string | null;
           created_at?: string;
           final_content?: NonNullable<Json>;
+          follow_ups?: NonNullable<Json>;
           generated_content?: NonNullable<Json>;
           generation_ms?: number;
           id?: string;

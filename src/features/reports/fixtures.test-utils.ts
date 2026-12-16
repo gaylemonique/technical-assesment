@@ -24,6 +24,7 @@ export function makeReport(overrides: Partial<Report> = {}): Report {
     tone: "friendly",
     generatedContent: content,
     finalContent: content,
+    followUps: [],
     model: "claude-opus-5-5",
     generationMs: 4200,
     copiedAt: null,

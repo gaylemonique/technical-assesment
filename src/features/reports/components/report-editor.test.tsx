@@ -45,6 +45,7 @@ const report: Report = {
     nextWeek: ["Finish the SOP"],
     hoursWorked: 31.5,
   },
+  followUps: [],
   model: "claude-opus-5-5",
   generationMs: 14_200,
   copiedAt: null,
@@ -153,5 +154,46 @@ describe("ReportEditor", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("hides the commitments panel when there was no previous report", () => {
+    render(<ReportEditor report={report} contactName="Mark" />);
+    expect(
+      screen.queryByRole("region", { name: "Last week's commitments" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("checks last week's commitments and carries a missed one into next week", async () => {
+    const user = userEvent.setup();
+    render(
+      <ReportEditor
+        report={{
+          ...report,
+          followUps: [
+            { item: "Book the podcast guest", status: "done", evidence: "booked podcast guest" },
+            { item: "Chase the Acme invoice", status: "not_mentioned", evidence: null },
+            { item: "Finish the SOP", status: "in_progress", evidence: null },
+          ],
+        }}
+        contactName="Mark"
+      />,
+    );
+
+    const panel = within(screen.getByRole("region", { name: "Last week's commitments" }));
+    expect(panel.getByText(/1 of 3 not in this week's notes/)).toBeInTheDocument();
+    expect(panel.getByText("booked podcast guest")).toBeInTheDocument();
+    // Already in next week's plan, so there's nothing to add.
+    expect(panel.getByText("In next week's plan.")).toBeInTheDocument();
+
+    await user.click(
+      panel.getByRole("button", { name: "Add to next week: Chase the Acme invoice" }),
+    );
+
+    const nextWeek = within(screen.getByRole("region", { name: "Next week" }));
+    expect(nextWeek.getByDisplayValue("Chase the Acme invoice")).toBeInTheDocument();
+    expect(screen.getByText("Unsaved changes")).toBeInTheDocument();
+    expect(
+      panel.queryByRole("button", { name: /Add to next week: Chase the Acme invoice/ }),
+    ).not.toBeInTheDocument();
   });
 });

@@ -30,6 +30,47 @@ export const reportContentSchema = z.object({
 });
 export type ReportContent = z.infer<typeof reportContentSchema>;
 
+/**
+ * What happened to one thing the client was told last week. `evidence` quotes
+ * the line in this week's notes that shows it, so the VA can check the call.
+ */
+export const FOLLOW_UP_STATUSES = ["done", "in_progress", "not_mentioned"] as const;
+export const followUpSchema = z.object({
+  item: z.string().min(1).max(400),
+  status: z.enum(FOLLOW_UP_STATUSES),
+  evidence: z.string().max(300).nullable(),
+});
+export type FollowUp = z.infer<typeof followUpSchema>;
+export type FollowUpStatus = FollowUp["status"];
+
+export const FOLLOW_UPS_MAX = 30;
+export const followUpsSchema = z.array(followUpSchema).max(FOLLOW_UPS_MAX);
+
+/** The AI's full answer: the client-facing report plus the private follow-up check. */
+export const generatedReportSchema = reportContentSchema.extend({ followUps: followUpsSchema });
+export type GeneratedReport = z.infer<typeof generatedReportSchema>;
+
+/**
+ * A standing preference inferred from how the VA edits drafts for one client,
+ * with the edit that shows it.
+ */
+export const styleSuggestionSchema = z.object({
+  rule: z.string().min(1).max(200),
+  evidence: z.string().min(1).max(300),
+});
+export type StyleSuggestion = z.infer<typeof styleSuggestionSchema>;
+export const styleSuggestionsSchema = z.object({
+  suggestions: z.array(styleSuggestionSchema).max(5),
+});
+
+export const suggestStyleNotesInputSchema = z.object({ clientId: z.uuid() });
+
+export type StyleSuggestionsResult = {
+  suggestions: StyleSuggestion[];
+  /** How many edited reports the suggestions were drawn from. */
+  editedReports: number;
+};
+
 /** ISO date (YYYY-MM-DD) of the Monday the report covers. */
 export const weekStartSchema = z.iso.date();
 
@@ -73,6 +114,8 @@ export type Report = {
   tone: ReportTone;
   generatedContent: ReportContent;
   finalContent: ReportContent;
+  /** Last week's commitments checked against this week's notes. Never sent to the client. */
+  followUps: FollowUp[];
   model: string;
   generationMs: number;
   copiedAt: string | null;

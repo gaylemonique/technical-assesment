@@ -2,16 +2,23 @@ import "server-only";
 
 import { getClient } from "@/features/clients/queries";
 import { AppError } from "@/lib/action-result";
-import { generateReportContent, type ReportGenerator } from "@/lib/ai/report-generator";
+import {
+  generateReportContent,
+  type ReportGenerationInput,
+  type ReportGenerator,
+} from "@/lib/ai/report-generator";
+import { suggestStyleRules, type StyleLearner } from "@/lib/ai/style-learner";
 import type { SupabaseServerClient } from "@/lib/supabase/server";
 
-import { changedFields, isContentEdited } from "./diff";
+import { changedFields, describeEdits, isContentEdited } from "./diff";
+import { commitmentsFrom } from "./follow-ups";
 import * as repo from "./repository";
 import type {
   GenerateReportInput,
   MarkReportCopiedInput,
   RegenerateReportInput,
   Report,
+  StyleSuggestionsResult,
   UpdateReportContentInput,
 } from "./schemas";
 
@@ -22,7 +29,7 @@ import type {
  * `deps.generate` lets tests swap in a fake so they never call Claude.
  */
 
-export type ReportServiceDeps = { generate?: ReportGenerator };
+export type ReportServiceDeps = { generate?: ReportGenerator; learnStyle?: StyleLearner };
 
 const REPORT_NOT_FOUND = "That report no longer exists.";
 const CLIENT_NOT_FOUND = "That client no longer exists.";
@@ -39,6 +46,17 @@ async function requireClient(supabase: SupabaseServerClient, clientId: string) {
   return client;
 }
 
+/** What the client was told last time, for the follow-up check. */
+async function loadPreviousWeek(
+  supabase: SupabaseServerClient,
+  clientId: string,
+  weekStart: string,
+): Promise<ReportGenerationInput["previousWeek"]> {
+  const previous = await repo.findPreviousReport(supabase, clientId, weekStart);
+  if (!previous) return null;
+  return { weekStart: previous.weekStart, commitments: commitmentsFrom(previous.finalContent) };
+}
+
 /** Generate a draft from raw notes with the AI, store it, log a `generated` event. */
 export async function generateReport(
   supabase: SupabaseServerClient,
@@ -48,6 +66,7 @@ export async function generateReport(
 ): Promise<Report> {
   const generate = deps.generate ?? generateReportContent;
   const client = await requireClient(supabase, input.clientId);
+  const previousWeek = await loadPreviousWeek(supabase, client.id, input.weekStart);
 
   const result = await generate({
     rawNotes: input.rawNotes,
@@ -56,6 +75,7 @@ export async function generateReport(
     clientName: client.name,
     contactName: client.contactName,
     styleNotes: client.styleNotes,
+    previousWeek,
   });
 
   const report = await repo.insertReport(supabase, userId, {
@@ -64,6 +84,7 @@ export async function generateReport(
     rawNotes: input.rawNotes,
     tone: input.tone,
     content: result.content,
+    followUps: result.followUps,
     model: result.model,
     generationMs: result.durationMs,
     inputTokens: result.inputTokens,
@@ -75,6 +96,7 @@ export async function generateReport(
     model: result.model,
     inputTokens: result.inputTokens,
     outputTokens: result.outputTokens,
+    followUps: result.followUps.length,
   });
 
   return report;
@@ -94,6 +116,7 @@ export async function regenerateReport(
   const existing = await requireReport(supabase, input.reportId);
   const client = await requireClient(supabase, existing.clientId);
   const tone = input.tone ?? existing.tone;
+  const previousWeek = await loadPreviousWeek(supabase, client.id, existing.weekStart);
 
   const result = await generate({
     rawNotes: existing.rawNotes,
@@ -102,12 +125,14 @@ export async function regenerateReport(
     clientName: client.name,
     contactName: client.contactName,
     styleNotes: client.styleNotes,
+    previousWeek,
   });
 
   const report = await repo.updateReportRow(supabase, userId, existing.id, {
     tone,
     generatedContent: result.content,
     finalContent: result.content,
+    followUps: result.followUps,
     model: result.model,
     generationMs: result.durationMs,
     inputTokens: result.inputTokens,
@@ -189,4 +214,57 @@ export async function deleteReport(
 ): Promise<void> {
   const deleted = await repo.deleteReportRow(supabase, userId, reportId);
   if (!deleted) throw new AppError("NOT_FOUND", REPORT_NOT_FOUND);
+}
+
+/** Recent reports to look through, and how many of the edited ones to show the AI. */
+const STYLE_LOOKBACK = 12;
+const STYLE_MAX_EDITED = 5;
+/** Keeps one very long list from crowding out the other edits. */
+const STYLE_TEXT_MAX = 1500;
+
+function clip(text: string): string {
+  return text.length > STYLE_TEXT_MAX ? `${text.slice(0, STYLE_TEXT_MAX)}…` : text;
+}
+
+/**
+ * Suggest style notes for a client from how the user edited recent drafts
+ * before sending them. Skips the AI entirely when nothing was edited.
+ */
+export async function suggestStyleNotes(
+  supabase: SupabaseServerClient,
+  clientId: string,
+  deps: ReportServiceDeps = {},
+): Promise<StyleSuggestionsResult> {
+  const learnStyle = deps.learnStyle ?? suggestStyleRules;
+  const client = await requireClient(supabase, clientId);
+
+  const recent = await repo.findRecentClientReports(supabase, client.id, STYLE_LOOKBACK);
+  const edits = recent
+    .map((report) => ({
+      weekStart: report.weekStart,
+      changes: describeEdits(report.generatedContent, report.finalContent).map((change) => ({
+        ...change,
+        before: clip(change.before),
+        after: clip(change.after),
+      })),
+    }))
+    .filter((report) => report.changes.length > 0)
+    .slice(0, STYLE_MAX_EDITED);
+
+  if (edits.length === 0) return { suggestions: [], editedReports: 0 };
+
+  const suggestions = await learnStyle({
+    clientName: client.name,
+    styleNotes: client.styleNotes,
+    edits,
+  });
+
+  // The prompt says to skip known rules; drop exact repeats in case it doesn't.
+  const known = client.styleNotes?.toLowerCase() ?? "";
+  return {
+    suggestions: suggestions.filter(
+      (suggestion) => !known.includes(suggestion.rule.trim().toLowerCase()),
+    ),
+    editedReports: edits.length,
+  };
 }

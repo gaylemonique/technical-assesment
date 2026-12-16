@@ -12,6 +12,7 @@ const baseRow = {
   tone: "formal" as const,
   generated_content: makeContent(),
   final_content: makeContent({ summary: "Edited" }),
+  follow_ups: [{ item: "Send the launch email", status: "done", evidence: "launch email sent" }],
   model: "claude-opus-5-5",
   generation_ms: 4000,
   input_tokens: 10,
@@ -33,12 +34,19 @@ describe("toReport", () => {
       tone: "formal",
       generatedContent: makeContent(),
       finalContent: makeContent({ summary: "Edited" }),
+      followUps: [{ item: "Send the launch email", status: "done", evidence: "launch email sent" }],
       model: "claude-opus-5-5",
       generationMs: 4000,
       copiedAt: null,
       createdAt: "2026-12-16T10:00:00Z",
       updatedAt: "2026-12-16T11:00:00Z",
     });
+  });
+
+  it("treats malformed follow-ups as none rather than failing the report", () => {
+    expect(
+      toReport({ ...baseRow, follow_ups: [{ item: "x", status: "maybe" }] }).followUps,
+    ).toEqual([]);
   });
 
   it("rejects malformed content instead of passing it to the UI", () => {

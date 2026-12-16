@@ -1,17 +1,20 @@
 "use client";
 
-import { Pencil, Plus, Trash2, Users } from "lucide-react";
-import { useState, useTransition } from "react";
+import { Pencil, Plus, Sparkles, Trash2, Users } from "lucide-react";
+import { useRef, useState, useTransition } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
+import { suggestStyleNotesAction } from "@/features/reports/actions";
+import type { StyleSuggestionsResult } from "@/features/reports/schemas";
 import { TONE_LABELS } from "@/features/reports/tones";
 
 import { deleteClientAction } from "../actions";
 import type { Client } from "../schemas";
 import { ClientForm } from "./client-form";
+import { LearnStyleDialog } from "./learn-style-dialog";
 
 export function ClientsManager({ clients }: { clients: Client[] }) {
   const [adding, setAdding] = useState(false);
@@ -20,6 +23,25 @@ export function ClientsManager({ clients }: { clients: Client[] }) {
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [isDeleting, startDelete] = useTransition();
+  const [learning, setLearning] = useState<Client | null>(null);
+  const [suggestions, setSuggestions] = useState<StyleSuggestionsResult | null>(null);
+  const [learnError, setLearnError] = useState<string | null>(null);
+  const [isLearning, startLearning] = useTransition();
+  // Ignores a late answer after the dialog was closed or reopened for another client.
+  const learnRequest = useRef(0);
+
+  function learnFromEdits(client: Client) {
+    const request = ++learnRequest.current;
+    setLearning(client);
+    setSuggestions(null);
+    setLearnError(null);
+    startLearning(async () => {
+      const result = await suggestStyleNotesAction({ clientId: client.id });
+      if (request !== learnRequest.current) return;
+      if (result.ok) setSuggestions(result.data);
+      else setLearnError(result.error.message);
+    });
+  }
 
   const showAddForm = adding || clients.length === 0;
 
@@ -46,7 +68,7 @@ export function ClientsManager({ clients }: { clients: Client[] }) {
 
       {showAddForm ? (
         <Card aria-labelledby="add-client-heading">
-          <h2 id="add-client-heading" className="mb-5 text-lg font-semibold">
+          <h2 id="add-client-heading" className="text-section mb-4">
             {clients.length === 0 ? "Add your first client" : "Add a client"}
           </h2>
           <ClientForm
@@ -103,7 +125,11 @@ export function ClientsManager({ clients }: { clients: Client[] }) {
                       </p>
                     )}
                   </div>
-                  <div className="flex shrink-0 gap-1">
+                  <div className="flex shrink-0 flex-wrap gap-1">
+                    <Button variant="ghost" size="sm" onClick={() => learnFromEdits(client)}>
+                      <Sparkles aria-hidden className="size-3.5" />
+                      Learn from edits<span className="sr-only"> to {client.name} reports</span>
+                    </Button>
                     <Button variant="ghost" size="sm" onClick={() => setEditingId(client.id)}>
                       <Pencil aria-hidden className="size-3.5" />
                       Edit<span className="sr-only"> {client.name}</span>
@@ -126,6 +152,25 @@ export function ClientsManager({ clients }: { clients: Client[] }) {
             </li>
           ))}
         </ul>
+      )}
+
+      {learning && (
+        <LearnStyleDialog
+          key={learning.id}
+          client={learning}
+          result={suggestions}
+          loading={isLearning}
+          error={learnError}
+          onRetry={() => learnFromEdits(learning)}
+          onClose={() => {
+            learnRequest.current += 1;
+            setLearning(null);
+          }}
+          onApplied={(saved, added) => {
+            setLearning(null);
+            setNotice(`Added ${added} style ${added === 1 ? "note" : "notes"} to ${saved.name}.`);
+          }}
+        />
       )}
 
       <ConfirmDialog

@@ -23,14 +23,16 @@ import { cn } from "@/lib/utils";
 
 import { deleteReportAction, regenerateReportAction, updateReportContentAction } from "../actions";
 import { formatDuration, formatWeekRange } from "../dates";
-import { sameContent, toDraft, validateDraft, type ReportDraft } from "../draft";
+import { newDraftId, sameContent, toDraft, validateDraft, type ReportDraft } from "../draft";
 import type { Report, ReportContent, ReportTone } from "../schemas";
 import { TONE_OPTIONS } from "../tones";
 import { BlockersEditor } from "./blockers-editor";
+import { FollowUpsPanel } from "./follow-ups-panel";
 import { ListEditor } from "./list-editor";
 import { ReportPreview } from "./report-preview";
 
 const AUTOSAVE_DELAY_MS = 1500;
+const NEXT_WEEK_MAX = 20;
 
 type ReportEditorProps = {
   report: Report;
@@ -67,6 +69,12 @@ export function ReportEditor({ report: initialReport, contactName }: ReportEdito
     setDraft((current) => ({ ...current, ...patch }));
     setSaveError(null);
     setNotice(null);
+  }
+
+  function addToNextWeek(item: string) {
+    if (draft.nextWeek.length >= NEXT_WEEK_MAX) return;
+    editDraft({ nextWeek: [...draft.nextWeek, { id: newDraftId(), text: item }] });
+    setNotice(`Added to next week: ${item}`);
   }
 
   function save() {
@@ -180,7 +188,7 @@ export function ReportEditor({ report: initialReport, contactName }: ReportEdito
 
       <header className="mt-3 mb-6 flex flex-col gap-3 sm:mb-8 lg:flex-row lg:items-end lg:justify-between">
         <div className="space-y-2">
-          <h1 className="text-title font-semibold sm:text-[1.875rem]">{report.clientName}</h1>
+          <h1 className="text-ink text-title">{report.clientName}</h1>
           <p className="text-ink-muted">Week of {formatWeekRange(report.weekStart)}</p>
           <div className="flex flex-wrap gap-2">
             <Badge>Drafted in {formatDuration(report.generationMs)}</Badge>
@@ -309,6 +317,14 @@ export function ReportEditor({ report: initialReport, contactName }: ReportEdito
               setCopied(true);
               save();
             }}
+          />
+
+          <FollowUpsPanel
+            followUps={report.followUps}
+            clientName={report.clientName}
+            nextWeek={draft.nextWeek.map((entry) => entry.text)}
+            onAddToNextWeek={addToNextWeek}
+            canAdd={draft.nextWeek.length < NEXT_WEEK_MAX}
           />
 
           <details className="group border-line border-t">

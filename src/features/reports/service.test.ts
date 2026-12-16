@@ -13,6 +13,7 @@ import {
   generateReport,
   markReportCopied,
   regenerateReport,
+  suggestStyleNotes,
   updateReportContent,
 } from "./service";
 
@@ -35,6 +36,7 @@ const client: Client = {
 
 const aiResult: ReportGenerationResult = {
   content: makeContent({ summary: "Fresh AI summary." }),
+  followUps: [],
   model: "claude-opus-5-5",
   inputTokens: 1000,
   outputTokens: 500,
@@ -70,6 +72,7 @@ describe("generateReport", () => {
       clientName: "Acme",
       contactName: "Dana",
       styleNotes: "No emoji",
+      previousWeek: null,
     });
     expect(repo.insertReport).toHaveBeenCalledWith(supabase, userId, {
       clientId: client.id,
@@ -77,6 +80,7 @@ describe("generateReport", () => {
       rawNotes: input.rawNotes,
       tone: "formal",
       content: aiResult.content,
+      followUps: [],
       model: "claude-opus-5-5",
       generationMs: 3200,
       inputTokens: 1000,
@@ -87,7 +91,34 @@ describe("generateReport", () => {
       model: "claude-opus-5-5",
       inputTokens: 1000,
       outputTokens: 500,
+      followUps: 0,
     });
+  });
+
+  it("checks the client's previous report and stores the follow-ups", async () => {
+    const followUps = [
+      { item: "Send the launch email", status: "done" as const, evidence: "sent" },
+    ];
+    generate.mockResolvedValue({ ...aiResult, followUps });
+    vi.mocked(repo.findPreviousReport).mockResolvedValue({
+      weekStart: "2026-12-07",
+      finalContent: makeContent({ inProgress: [], blockers: [] }),
+    });
+    vi.mocked(repo.insertReport).mockResolvedValue(makeReport());
+
+    await generateReport(supabase, userId, input, { generate });
+
+    expect(repo.findPreviousReport).toHaveBeenCalledWith(supabase, client.id, "2026-12-14");
+    expect(generate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        previousWeek: { weekStart: "2026-12-07", commitments: ["Send the launch email"] },
+      }),
+    );
+    expect(repo.insertReport).toHaveBeenCalledWith(
+      supabase,
+      userId,
+      expect.objectContaining({ followUps }),
+    );
   });
 
   it("throws NOT_FOUND for a missing client without calling the AI", async () => {
@@ -126,10 +157,12 @@ describe("regenerateReport", () => {
     expect(generate).toHaveBeenCalledWith(
       expect.objectContaining({ rawNotes: existing.rawNotes, tone: "concise", clientName: "Acme" }),
     );
+    expect(repo.findPreviousReport).toHaveBeenCalledWith(supabase, client.id, existing.weekStart);
     expect(repo.updateReportRow).toHaveBeenCalledWith(supabase, userId, existing.id, {
       tone: "concise",
       generatedContent: aiResult.content,
       finalContent: aiResult.content,
+      followUps: [],
       model: "claude-opus-5-5",
       generationMs: 3200,
       inputTokens: 1000,
@@ -246,5 +279,78 @@ describe("deleteReport", () => {
   it("throws NOT_FOUND when nothing was deleted", async () => {
     vi.mocked(repo.deleteReportRow).mockResolvedValue(false);
     await expect(deleteReport(supabase, userId, "r1")).rejects.toMatchObject({ code: "NOT_FOUND" });
+  });
+});
+
+describe("suggestStyleNotes", () => {
+  const learnStyle = vi.fn();
+  const draft = makeContent();
+  const sent = makeContent({ summary: "Inbox cleared, launch email drafted." });
+
+  beforeEach(() => {
+    learnStyle.mockResolvedValue([
+      { rule: "Keep the summary to one sentence.", evidence: "long → short" },
+      { rule: "no emoji", evidence: "removed 🎉" },
+    ]);
+  });
+
+  it("sends only edited reports to the AI and drops rules the client already has", async () => {
+    vi.mocked(repo.findRecentClientReports).mockResolvedValue([
+      { weekStart: "2026-12-14", generatedContent: draft, finalContent: sent },
+      { weekStart: "2026-12-07", generatedContent: draft, finalContent: draft },
+    ]);
+
+    const result = await suggestStyleNotes(supabase, client.id, { learnStyle });
+
+    expect(repo.findRecentClientReports).toHaveBeenCalledWith(supabase, client.id, 12);
+    expect(learnStyle).toHaveBeenCalledWith({
+      clientName: "Acme",
+      styleNotes: "No emoji",
+      edits: [
+        {
+          weekStart: "2026-12-14",
+          changes: [{ field: "Summary", before: draft.summary, after: sent.summary }],
+        },
+      ],
+    });
+    expect(result).toEqual({
+      suggestions: [{ rule: "Keep the summary to one sentence.", evidence: "long → short" }],
+      editedReports: 1,
+    });
+  });
+
+  it("skips the AI when no report was edited", async () => {
+    vi.mocked(repo.findRecentClientReports).mockResolvedValue([
+      { weekStart: "2026-12-14", generatedContent: draft, finalContent: draft },
+    ]);
+    await expect(suggestStyleNotes(supabase, client.id, { learnStyle })).resolves.toEqual({
+      suggestions: [],
+      editedReports: 0,
+    });
+    expect(learnStyle).not.toHaveBeenCalled();
+  });
+
+  it("clips very long fields", async () => {
+    const long = makeContent({ summary: "x".repeat(1200) });
+    vi.mocked(repo.findRecentClientReports).mockResolvedValue([
+      {
+        weekStart: "2026-12-14",
+        generatedContent: makeContent({ accomplishments: Array(20).fill("y".repeat(400)) }),
+        finalContent: long,
+      },
+    ]);
+    await suggestStyleNotes(supabase, client.id, { learnStyle });
+    const { edits } = learnStyle.mock.calls[0][0];
+    for (const change of edits[0].changes) {
+      expect(change.before.length).toBeLessThanOrEqual(1501);
+    }
+  });
+
+  it("throws NOT_FOUND for a missing client", async () => {
+    vi.mocked(getClient).mockResolvedValue(null);
+    await expect(suggestStyleNotes(supabase, client.id, { learnStyle })).rejects.toMatchObject({
+      code: "NOT_FOUND",
+    });
+    expect(learnStyle).not.toHaveBeenCalled();
   });
 });
