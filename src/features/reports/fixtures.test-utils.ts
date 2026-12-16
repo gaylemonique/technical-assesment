@@ -9,6 +9,7 @@ export function makeContent(overrides: Partial<ReportContent> = {}): ReportConte
     blockers: [{ issue: "No access to Mailchimp", ask: "Please add me as an editor" }],
     nextWeek: ["Send the launch email"],
     hoursWorked: 12.5,
+    followUps: [],
     ...overrides,
   };
 }

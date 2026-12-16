@@ -82,3 +82,30 @@ describe("formatHours", () => {
     expect(formatHours(7.333333)).toBe("7.33 hours");
   });
 });
+
+describe("follow-ups", () => {
+  const content = makeContent({
+    followUps: [
+      { commitment: "Send the launch email", status: "done", note: "Sent Tuesday" },
+      { commitment: "Fix Mailchimp access", status: "not_mentioned", note: null },
+    ],
+  });
+
+  it("puts last week's commitments first in the email, with status and note", () => {
+    const text = toEmailText(content, context);
+    expect(text).toContain(
+      "Following up on last week:\n- Send the launch email — Done (Sent Tuesday)\n- Fix Mailchimp access — No update yet",
+    );
+    expect(text.indexOf("Following up")).toBeLessThan(text.indexOf("Completed this week"));
+  });
+
+  it("uses status icons instead of bullets in Slack", () => {
+    const text = toSlackText(content, context);
+    expect(text).toContain("*Following up on last week*\n✅ Send the launch email — Sent Tuesday");
+    expect(text).toContain("▫️ Fix Mailchimp access");
+  });
+
+  it("omits the section when there is nothing to follow up", () => {
+    expect(toEmailText(makeContent(), context)).not.toContain("Following up");
+  });
+});

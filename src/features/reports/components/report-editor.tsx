@@ -27,6 +27,7 @@ import { sameContent, toDraft, validateDraft, type ReportDraft } from "../draft"
 import type { Report, ReportContent, ReportTone } from "../schemas";
 import { TONE_OPTIONS } from "../tones";
 import { BlockersEditor } from "./blockers-editor";
+import { FollowUpsEditor } from "./follow-ups-editor";
 import { ListEditor } from "./list-editor";
 import { ReportPreview } from "./report-preview";
 
@@ -260,6 +261,10 @@ export function ReportEditor({ report: initialReport, contactName }: ReportEdito
             />
           </div>
 
+          <FollowUpsEditor
+            followUps={draft.followUps}
+            onChange={(followUps) => editDraft({ followUps })}
+          />
           <ListEditor
             label="Accomplishments"
             itemName="accomplishment"

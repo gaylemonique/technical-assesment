@@ -11,6 +11,7 @@ const content: ReportContent = {
   blockers: [{ issue: "Need Canva access", ask: null }],
   nextWeek: ["Plan January posts"],
   hoursWorked: 32.5,
+  followUps: [],
 };
 
 describe("toDraft / fromDraft", () => {
@@ -69,5 +70,20 @@ describe("sameContent", () => {
   it("compares by value", () => {
     expect(sameContent(content, structuredClone(content))).toBe(true);
     expect(sameContent(content, { ...content, summary: "Other" })).toBe(false);
+  });
+});
+
+describe("follow-ups in the draft", () => {
+  it("round-trips follow-ups, trimming notes and dropping empty commitments", () => {
+    const draft = toDraft({
+      ...content,
+      followUps: [{ commitment: "Send the launch email", status: "done", note: null }],
+    });
+    draft.followUps[0].note = "  Sent Tuesday ";
+    draft.followUps.push({ id: "x", commitment: "  ", status: "in_progress", note: "" });
+
+    expect(fromDraft(draft).followUps).toEqual([
+      { commitment: "Send the launch email", status: "done", note: "Sent Tuesday" },
+    ]);
   });
 });

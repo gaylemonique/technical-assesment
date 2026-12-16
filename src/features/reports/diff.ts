@@ -8,6 +8,7 @@ const CONTENT_FIELDS = [
   "blockers",
   "nextWeek",
   "hoursWorked",
+  "followUps",
 ] as const satisfies readonly (keyof ReportContent)[];
 
 /** Top-level fields whose values differ. Pure; no I/O. */

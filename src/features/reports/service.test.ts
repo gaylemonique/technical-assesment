@@ -70,6 +70,7 @@ describe("generateReport", () => {
       clientName: "Acme",
       contactName: "Dana",
       styleNotes: "No emoji",
+      carryOver: null,
     });
     expect(repo.insertReport).toHaveBeenCalledWith(supabase, userId, {
       clientId: client.id,
@@ -87,7 +88,32 @@ describe("generateReport", () => {
       model: "claude-opus-5-5",
       inputTokens: 1000,
       outputTokens: 500,
+      followUpCount: 0,
     });
+  });
+
+  it("passes last week's plan and open blockers to the AI as carry-over", async () => {
+    vi.mocked(repo.insertReport).mockResolvedValue(makeReport({ id: "r2" }));
+    vi.mocked(repo.findPreviousReport).mockResolvedValue({
+      weekStart: "2026-12-07",
+      content: makeContent({
+        nextWeek: ["Send the launch email"],
+        blockers: [{ issue: "No access to Mailchimp", ask: "Please add me as an editor" }],
+      }),
+    });
+
+    await generateReport(supabase, userId, input, { generate });
+
+    expect(repo.findPreviousReport).toHaveBeenCalledWith(supabase, client.id, "2026-12-14");
+    expect(generate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        carryOver: {
+          weekStart: "2026-12-07",
+          nextWeek: ["Send the launch email"],
+          blockers: [{ issue: "No access to Mailchimp", ask: "Please add me as an editor" }],
+        },
+      }),
+    );
   });
 
   it("throws NOT_FOUND for a missing client without calling the AI", async () => {

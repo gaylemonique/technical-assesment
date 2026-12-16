@@ -13,6 +13,7 @@ const input: ReportGenerationInput = {
   clientName: "Acme",
   contactName: "Dana",
   styleNotes: null,
+  carryOver: null,
 };
 
 const parse = vi.fn();

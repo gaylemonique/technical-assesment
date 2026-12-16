@@ -35,6 +35,7 @@ const report: Report = {
     blockers: [],
     nextWeek: ["Finish the SOP"],
     hoursWorked: 31.5,
+    followUps: [],
   },
   finalContent: {
     subject: "Week of Dec 14",
@@ -44,6 +45,7 @@ const report: Report = {
     blockers: [],
     nextWeek: ["Finish the SOP"],
     hoursWorked: 31.5,
+    followUps: [],
   },
   model: "claude-opus-5-5",
   generationMs: 14_200,

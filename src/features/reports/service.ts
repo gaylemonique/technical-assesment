@@ -2,6 +2,7 @@ import "server-only";
 
 import { getClient } from "@/features/clients/queries";
 import { AppError } from "@/lib/action-result";
+import type { CarryOver } from "@/lib/ai/prompts";
 import { generateReportContent, type ReportGenerator } from "@/lib/ai/report-generator";
 import type { SupabaseServerClient } from "@/lib/supabase/server";
 
@@ -39,6 +40,21 @@ async function requireClient(supabase: SupabaseServerClient, clientId: string) {
   return client;
 }
 
+/** Last week's plan and blockers for this client, if an earlier report exists. */
+async function findCarryOver(
+  supabase: SupabaseServerClient,
+  clientId: string,
+  weekStart: string,
+): Promise<CarryOver | null> {
+  const previous = await repo.findPreviousReport(supabase, clientId, weekStart);
+  if (!previous) return null;
+  return {
+    weekStart: previous.weekStart,
+    nextWeek: previous.content.nextWeek,
+    blockers: previous.content.blockers,
+  };
+}
+
 /** Generate a draft from raw notes with the AI, store it, log a `generated` event. */
 export async function generateReport(
   supabase: SupabaseServerClient,
@@ -48,6 +64,7 @@ export async function generateReport(
 ): Promise<Report> {
   const generate = deps.generate ?? generateReportContent;
   const client = await requireClient(supabase, input.clientId);
+  const carryOver = await findCarryOver(supabase, client.id, input.weekStart);
 
   const result = await generate({
     rawNotes: input.rawNotes,
@@ -56,6 +73,7 @@ export async function generateReport(
     clientName: client.name,
     contactName: client.contactName,
     styleNotes: client.styleNotes,
+    carryOver,
   });
 
   const report = await repo.insertReport(supabase, userId, {
@@ -75,6 +93,7 @@ export async function generateReport(
     model: result.model,
     inputTokens: result.inputTokens,
     outputTokens: result.outputTokens,
+    followUpCount: result.content.followUps.length,
   });
 
   return report;
@@ -94,6 +113,7 @@ export async function regenerateReport(
   const existing = await requireReport(supabase, input.reportId);
   const client = await requireClient(supabase, existing.clientId);
   const tone = input.tone ?? existing.tone;
+  const carryOver = await findCarryOver(supabase, client.id, existing.weekStart);
 
   const result = await generate({
     rawNotes: existing.rawNotes,
@@ -102,6 +122,7 @@ export async function regenerateReport(
     clientName: client.name,
     contactName: client.contactName,
     styleNotes: client.styleNotes,
+    carryOver,
   });
 
   const report = await repo.updateReportRow(supabase, userId, existing.id, {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { makeContent } from "./fixtures.test-utils";
-import { toReport } from "./repository";
+import { parseContent, toReport } from "./repository";
 
 const baseRow = {
   id: "11111111-1111-4111-8111-111111111111",
@@ -43,5 +43,12 @@ describe("toReport", () => {
 
   it("rejects malformed content instead of passing it to the UI", () => {
     expect(() => toReport({ ...baseRow, final_content: { subject: "" } })).toThrow();
+  });
+});
+
+describe("parseContent", () => {
+  it("defaults followUps for reports saved before carry-over existed", () => {
+    const { followUps: _omit, ...legacy } = makeContent();
+    expect(parseContent(legacy).followUps).toEqual([]);
   });
 });

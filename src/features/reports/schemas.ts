@@ -6,6 +6,11 @@ export type ReportTone = z.infer<typeof reportToneSchema>;
 
 export const RAW_NOTES_MAX = 20_000;
 
+/** How a commitment from last week's report stands this week. */
+export const FOLLOW_UP_STATUSES = ["done", "in_progress", "not_mentioned"] as const;
+export const followUpStatusSchema = z.enum(FOLLOW_UP_STATUSES);
+export type FollowUpStatus = z.infer<typeof followUpStatusSchema>;
+
 /**
  * The structured report the AI produces and the user edits.
  *
@@ -27,6 +32,16 @@ export const reportContentSchema = z.object({
     .max(10),
   nextWeek: z.array(z.string().min(1).max(400)).max(20),
   hoursWorked: z.number().min(0).max(168).nullable(),
+  /** Last week's plan and open blockers, checked against this week's notes. */
+  followUps: z
+    .array(
+      z.object({
+        commitment: z.string().min(1).max(400),
+        status: followUpStatusSchema,
+        note: z.string().max(400).nullable(),
+      }),
+    )
+    .max(20),
 });
 export type ReportContent = z.infer<typeof reportContentSchema>;
 

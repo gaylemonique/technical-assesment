@@ -25,9 +25,16 @@ function dbError(operation: string, error: PostgrestErrorLike): Error {
   return new Error(`[reports] ${operation} failed: ${error.message}`, { cause: error });
 }
 
-/** jsonb is untrusted at the type level; validate it into the domain shape. */
+/**
+ * jsonb is untrusted at the type level; validate it into the domain shape.
+ * Reports saved before carry-over existed have no followUps, so default it.
+ */
 export function parseContent(value: Json): ReportContent {
-  return reportContentSchema.parse(value);
+  const withDefaults =
+    value && typeof value === "object" && !Array.isArray(value) && !("followUps" in value)
+      ? { ...value, followUps: [] }
+      : value;
+  return reportContentSchema.parse(withDefaults);
 }
 
 export function toReport(row: ReportRow): Report {
@@ -89,6 +96,31 @@ export async function findReportById(
     .maybeSingle();
   if (error) throw dbError("get", error);
   return data ? toReport(data) : null;
+}
+
+export type PreviousReport = { weekStart: string; content: ReportContent };
+
+/**
+ * The client's most recent report for an earlier week: the source of the
+ * commitments this week's report follows up on. Uses final_content, because
+ * that is what the client actually received.
+ */
+export async function findPreviousReport(
+  supabase: SupabaseServerClient,
+  clientId: string,
+  beforeWeekStart: string,
+): Promise<PreviousReport | null> {
+  const { data, error } = await supabase
+    .from("reports")
+    .select("week_start, final_content")
+    .eq("client_id", clientId)
+    .lt("week_start", beforeWeekStart)
+    .order("week_start", { ascending: false })
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw dbError("find previous", error);
+  return data ? { weekStart: data.week_start, content: parseContent(data.final_content) } : null;
 }
 
 export type NewReport = {
