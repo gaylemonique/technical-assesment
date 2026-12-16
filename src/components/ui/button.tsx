@@ -8,12 +8,14 @@ export type ButtonSize = "sm" | "md";
 
 // Hierarchy: primary is the one filled, glowing action on a screen; secondary is
 // a quiet white chip; ghost is text that only shows a surface on hover.
+// Each variant also has a pressed look that pairs with the squeeze in `pressable`.
 const variantClasses: Record<ButtonVariant, string> = {
-  primary: "bg-accent text-accent-ink shadow-[var(--shadow-accent)] hover:bg-accent-hover",
+  primary:
+    "bg-accent text-accent-ink shadow-[var(--shadow-accent)] hover:bg-accent-hover active:not-disabled:shadow-[var(--shadow-accent-press)] disabled:not-aria-busy:bg-ink/40 disabled:not-aria-busy:shadow-none",
   secondary:
-    "border border-transparent bg-surface text-ink shadow-[var(--shadow-border)] hover:shadow-[var(--shadow-soft)]",
-  ghost: "text-ink-muted hover:bg-ink/[0.05] hover:text-ink",
-  danger: "bg-danger text-surface hover:opacity-90",
+    "border border-transparent bg-surface text-ink shadow-[var(--shadow-border)] hover:shadow-[var(--shadow-soft)] active:not-disabled:bg-surface-muted active:not-disabled:shadow-[var(--shadow-border)]",
+  ghost: "text-ink-muted hover:bg-ink/[0.05] hover:text-ink active:not-disabled:bg-ink/[0.08]",
+  danger: "bg-danger text-surface hover:opacity-90 active:not-disabled:opacity-80",
 };
 
 // Compact on desktop; phones keep the 44px touch height.
@@ -29,8 +31,9 @@ export function buttonStyles({
   className,
 }: { variant?: ButtonVariant; size?: ButtonSize; className?: string } = {}): string {
   return cn(
-    "focus-ring pressable inline-flex shrink-0 items-center justify-center rounded-full font-medium whitespace-nowrap",
-    "disabled:cursor-not-allowed disabled:opacity-50 aria-busy:cursor-progress",
+    "focus-ring pressable busy-sheen relative inline-flex shrink-0 items-center justify-center rounded-full font-medium whitespace-nowrap",
+    // A busy button is disabled too, but stays readable: it's working, not unavailable.
+    "disabled:cursor-not-allowed disabled:not-aria-busy:opacity-50 aria-busy:cursor-progress aria-busy:opacity-90",
     variantClasses[variant],
     sizeClasses[size],
     className,
@@ -62,7 +65,7 @@ export function Button({
       className={buttonStyles({ variant, size, className })}
       {...props}
     >
-      {loading && <Loader2 aria-hidden className="size-4 animate-spin" />}
+      {loading && <Loader2 aria-hidden className="icon-enter size-4 animate-spin" />}
       {children}
     </button>
   );

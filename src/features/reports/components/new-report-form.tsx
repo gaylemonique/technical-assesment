@@ -215,7 +215,7 @@ export function NewReportForm({
           placeholder={
             "Paste your notes as they are: bullet points, Slack snippets, half sentences.\n\nmon - inbox zero, booked Dana for the podcast\ntue - newsletter draft sent for review…"
           }
-          className="min-h-48 resize-y font-[inherit] text-[0.9375rem] sm:min-h-64"
+          className="min-h-48 resize-y font-[inherit] sm:min-h-64"
           aria-invalid={notesError ? true : undefined}
           aria-describedby={notesError ? `${ids.notesCount} ${ids.notesError}` : ids.notesCount}
           disabled={isPending}

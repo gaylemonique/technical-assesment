@@ -1,15 +1,20 @@
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { WELCOME_HREF } from "@/features/onboarding/welcome";
+
 import { ActiveNav } from "./active-nav";
 import { NavLinks } from "./nav-links";
 
 export function SiteHeader() {
   return (
-    <header>
-      <div className="mx-auto flex max-w-5xl flex-col gap-3 px-4 pt-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:pt-6">
+    // Sticky from sm up, so the nav stays one tap away on long reports (on phones the two-row header would eat too much screen). It frosts once the
+    // page scrolls under it (header-on-scroll in globals.css).
+    <header className="header-on-scroll top-0 z-30 backdrop-blur-md sm:sticky">
+      <div className="mx-auto flex max-w-5xl flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-4">
+        {/* The logo goes back to the welcome screen; "New report" in the nav is the form. */}
         <Link
-          href="/"
+          href={WELCOME_HREF}
           className="focus-ring text-ink flex items-center gap-2 self-start rounded-md text-[1.0625rem] font-bold tracking-tight"
         >
           <WeekwrapMark />

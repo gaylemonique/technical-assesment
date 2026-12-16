@@ -5,9 +5,10 @@ import { cn } from "@/lib/utils";
 const controlClasses = cn(
   "w-full rounded-md border border-line-input bg-surface text-ink placeholder:text-ink-muted",
   "transition-[border-color,box-shadow] duration-200 ease-[var(--ease-soft)] hover:border-ink-muted",
-  "outline-none focus-visible:border-accent focus-visible:shadow-[0_0_0_3px_var(--accent-soft)]",
+  // Focus is black, so a focused field never reads as an error (red border).
+  "outline-none focus-visible:border-ink focus-visible:shadow-[0_0_0_3px_oklch(0_0_0/0.08)]",
   "disabled:cursor-not-allowed disabled:opacity-60",
-  "aria-invalid:border-danger",
+  "aria-invalid:border-danger aria-invalid:focus-visible:shadow-[0_0_0_3px_var(--danger-soft)]",
 );
 
 export function Label({ className, ...props }: ComponentProps<"label">) {

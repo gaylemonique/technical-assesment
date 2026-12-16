@@ -5,16 +5,19 @@ import { SiteHeader } from "@/components/layout/site-header";
 
 import "./globals.css";
 
+// Variable font (one file for every weight), so headings and labels can use
+// in-between weights without extra downloads.
 const schibsted = Schibsted_Grotesk({
   variable: "--font-schibsted",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
 });
 
 // Used only for the report preview: the part the client actually reads.
+// The optical-size axis gives body-size text sturdier strokes and looser spacing.
 const sourceSerif = Source_Serif_4({
   variable: "--font-source-serif",
   subsets: ["latin"],
+  axes: ["opsz"],
 });
 
 export const metadata: Metadata = {

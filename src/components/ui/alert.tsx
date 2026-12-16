@@ -8,7 +8,8 @@ type AlertTone = "error" | "info" | "success";
 const tones: Record<AlertTone, { icon: typeof Info; classes: string }> = {
   error: { icon: CircleAlert, classes: "border-danger/40 bg-danger-soft text-ink" },
   info: { icon: Info, classes: "border-transparent bg-surface-muted text-ink" },
-  success: { icon: CircleCheck, classes: "border-accent/40 bg-accent-soft text-ink" },
+  // Success is calm, not a highlight: neutral, so red keeps meaning "look here".
+  success: { icon: CircleCheck, classes: "border-transparent bg-surface-muted text-ink" },
 };
 
 type AlertProps = {
@@ -29,7 +30,7 @@ export function Alert({ tone = "info", title, children, action, className }: Ale
     >
       <Icon
         aria-hidden
-        className={cn("mt-0.5 size-4 shrink-0", tone === "error" ? "text-danger" : "text-accent")}
+        className={cn("mt-0.5 size-4 shrink-0", tone === "error" ? "text-danger" : "text-ink")}
       />
       <div className="min-w-0 flex-1 space-y-1">
         {title && <p className="font-medium">{title}</p>}
