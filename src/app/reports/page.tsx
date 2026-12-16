@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "History" };
 
 export default function ReportsPage() {
   return (
-    <div className="max-w-4xl">
+    <div>
       <PageHeader
         title="History"
         description="Every report you've generated, newest first."

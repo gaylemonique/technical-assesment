@@ -6,16 +6,16 @@ import { NavLinks } from "./nav-links";
 
 export function SiteHeader() {
   return (
-    <header className="border-line bg-surface border-b">
-      <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+    <header>
+      <div className="mx-auto flex max-w-5xl flex-col gap-3 px-4 pt-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:pt-6">
         <Link
           href="/"
-          className="focus-ring text-ink flex items-center gap-2 self-start rounded-md text-[1.0625rem] font-semibold tracking-tight"
+          className="focus-ring text-ink flex items-center gap-2 self-start rounded-md text-[1.0625rem] font-bold tracking-tight"
         >
           <WeekwrapMark />
           Weekwrap
         </Link>
-        <nav aria-label="Main" className="-mx-3 sm:mx-0">
+        <nav aria-label="Main">
           {/* The active link depends on the URL, so it streams in; the fallback is the same nav without highlighting. */}
           <Suspense fallback={<NavLinks pathname={null} />}>
             <ActiveNav />

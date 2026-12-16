@@ -6,16 +6,20 @@ import { cn } from "@/lib/utils";
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 export type ButtonSize = "sm" | "md";
 
+// Hierarchy: primary is the one filled, glowing action on a screen; secondary is
+// a quiet white chip; ghost is text that only shows a surface on hover.
 const variantClasses: Record<ButtonVariant, string> = {
-  primary: "bg-accent text-accent-ink hover:bg-accent-hover",
-  secondary: "border border-line-strong bg-surface text-ink hover:bg-surface-muted",
-  ghost: "text-ink hover:bg-surface-muted",
+  primary: "bg-accent text-accent-ink shadow-[var(--shadow-accent)] hover:bg-accent-hover",
+  secondary:
+    "border border-transparent bg-surface text-ink shadow-[var(--shadow-border)] hover:shadow-[var(--shadow-soft)]",
+  ghost: "text-ink-muted hover:bg-ink/[0.05] hover:text-ink",
   danger: "bg-danger text-surface hover:opacity-90",
 };
 
+// Compact on desktop; phones keep the 44px touch height.
 const sizeClasses: Record<ButtonSize, string> = {
   sm: "h-8 gap-1.5 px-3 text-sm",
-  md: "h-10 gap-2 px-4 text-[0.9375rem]",
+  md: "h-11 gap-2 px-4.5 text-[0.9375rem] sm:h-10",
 };
 
 /** Class names for anything that should look like a button (e.g. a Next `Link`). */
@@ -25,7 +29,7 @@ export function buttonStyles({
   className,
 }: { variant?: ButtonVariant; size?: ButtonSize; className?: string } = {}): string {
   return cn(
-    "focus-ring inline-flex shrink-0 items-center justify-center rounded-md font-medium whitespace-nowrap transition-colors",
+    "focus-ring pressable inline-flex shrink-0 items-center justify-center rounded-full font-medium whitespace-nowrap",
     "disabled:cursor-not-allowed disabled:opacity-50 aria-busy:cursor-progress",
     variantClasses[variant],
     sizeClasses[size],

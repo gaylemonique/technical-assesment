@@ -25,15 +25,12 @@ export function ReportList({ reports }: { reports: ReportSummary[] }) {
   }
 
   return (
-    <ul className="divide-line border-line bg-surface divide-y rounded-lg border">
+    <ul className="divide-line bg-surface divide-y rounded-lg border border-transparent px-4 shadow-[var(--shadow-soft)] sm:px-5">
       {reports.map((report) => (
-        <li
-          key={report.id}
-          className="hover:bg-surface-muted/60 relative px-5 py-4 transition-colors"
-        >
+        <li key={report.id} className="group relative py-4">
           <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
             <div className="min-w-0 space-y-1">
-              <h2 className="text-ink truncate font-medium">
+              <h2 className="text-ink group-hover:text-accent truncate font-medium transition-colors">
                 <Link
                   href={`/reports/${report.id}`}
                   className="focus-ring rounded-sm after:absolute after:inset-0 after:content-['']"

@@ -13,15 +13,13 @@ export function PageHeader({ title, description, actions, className }: PageHeade
   return (
     <div
       className={cn(
-        "mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between",
+        "mb-6 flex flex-col gap-3 sm:mb-8 sm:flex-row sm:items-end sm:justify-between",
         className,
       )}
     >
       <div className="space-y-1.5">
-        <h1 className="text-ink text-[1.75rem] leading-tight font-semibold tracking-tight">
-          {title}
-        </h1>
-        {description && <p className="text-ink-muted max-w-prose">{description}</p>}
+        <h1 className="text-ink text-title font-semibold sm:text-[1.875rem]">{title}</h1>
+        {description && <p className="text-ink-muted max-w-[34rem]">{description}</p>}
       </div>
       {actions && <div className="flex shrink-0 gap-2">{actions}</div>}
     </div>

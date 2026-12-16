@@ -1,48 +1,47 @@
 @import "tailwindcss";
 
 /*
- * Design tokens. One restrained accent (ledger green) on a cool paper ground;
- * the serif is reserved for the report preview, the thing the client reads.
+ * Design tokens. Light, compact and soft: an off-white page, white surfaces
+ * lifted by diffuse shadows instead of hard lines, generous corner radii and
+ * one ballpoint blue for the primary action. The serif is reserved for the
+ * report preview, the thing the client reads.
  * Every text/background pair below meets WCAG AA (≥ 4.5:1).
  */
 :root {
-  --paper: #f6f7f5;
+  --paper: #f7f7f5;
   --surface: #ffffff;
-  --surface-muted: #eef1ee;
-  --ink: #17201d;
-  --ink-muted: #56625d;
-  --line: #d9dfdb;
-  --line-strong: #b4beb9;
-  --accent: #0e6655;
-  --accent-hover: #0a5245;
+  --surface-muted: #f1f1ee;
+  --ink: #1b1c1e;
+  --ink-muted: #5c5f65;
+  --line: #ebebe7;
+  --line-strong: #d6d7d2;
+  /* Form controls need a 3:1 boundary against white (WCAG 1.4.11); dividers don't. */
+  --line-input: #8e9096;
+  --accent: #2a44c4;
+  --accent-hover: #21379f;
   --accent-ink: #ffffff;
-  --accent-soft: #e2efeb;
+  --accent-soft: #eef0fb;
   --danger: #b42318;
-  --danger-soft: #fdecea;
-  --warning: #7a4f00;
-  --warning-soft: #fbf1dc;
-  color-scheme: light;
-}
+  --danger-soft: #fdf0ee;
+  --warning: #7f5300;
+  --warning-soft: #fbf4e2;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --paper: #111614;
-    --surface: #181e1c;
-    --surface-muted: #212926;
-    --ink: #e4ebe7;
-    --ink-muted: #9caaa4;
-    --line: #2b3431;
-    --line-strong: #43504b;
-    --accent: #6cc8b1;
-    --accent-hover: #8ad6c3;
-    --accent-ink: #0b1a16;
-    --accent-soft: #1a2f29;
-    --danger: #f19087;
-    --danger-soft: #3a1d1a;
-    --warning: #e6bb62;
-    --warning-soft: #33290f;
-    color-scheme: dark;
-  }
+  /* Elevation without hard borders: a faint ring, then soft, wide diffusion. */
+  --shadow-border:
+    0px 0px 0px 1px oklch(0 0 0 / 0.05), 0px 1px 2px -1px oklch(0 0 0 / 0.05),
+    0px 2px 4px 0px oklch(0 0 0 / 0.03);
+  --shadow-soft: var(--shadow-border), 0px 8px 24px -12px oklch(0 0 0 / 0.08);
+  --shadow-float: var(--shadow-border), 0px 16px 40px -20px oklch(0 0 0 / 0.16);
+  --shadow-overlay: var(--shadow-border), 0px 28px 64px -20px oklch(0 0 0 / 0.24);
+  /* The primary button glows faintly in its own color instead of grey. */
+  --shadow-accent:
+    0px 1px 2px oklch(0.4 0.15 268 / 0.2), 0px 6px 16px -6px oklch(0.4 0.18 268 / 0.35);
+
+  /* Strong ease-out for responses to input; a softer one for gentle reveals. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
+
+  color-scheme: light;
 }
 
 @theme inline {
@@ -53,6 +52,7 @@
   --color-ink-muted: var(--ink-muted);
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
+  --color-line-input: var(--line-input);
   --color-accent: var(--accent);
   --color-accent-hover: var(--accent-hover);
   --color-accent-ink: var(--accent-ink);
@@ -62,13 +62,44 @@
   --color-warning: var(--warning);
   --color-warning-soft: var(--warning-soft);
 
-  --font-sans: var(--font-plex-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-schibsted), ui-sans-serif, system-ui, sans-serif;
   --font-serif: var(--font-source-serif), ui-serif, Georgia, serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 10px;
+  /* Soft corners that grow with the size of the thing: chips < controls < panels. */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+
+  /*
+   * Type scale (hierarchy): page title > section title > body > label > meta.
+   * Compact steps, so a screen reads top-down without shouting.
+   */
+  --text-title: 1.625rem;
+  --text-title--line-height: 1.15;
+  --text-title--letter-spacing: -0.02em;
+  --text-section: 1.0625rem;
+  --text-section--line-height: 1.35;
+  --text-section--letter-spacing: -0.01em;
+
+  --animate-page-in: page-in 360ms var(--ease-soft) both;
+  --animate-shimmer: shimmer 1.6s ease-in-out infinite;
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
 }
 
 /* Shared keyboard focus treatment for every interactive element. */
@@ -84,19 +115,133 @@ body {
   background: var(--paper);
   color: var(--ink);
   font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.55;
 }
 
 ::selection {
   background: var(--accent-soft);
 }
 
+/* Controls draw their own pressed state; the grey tap flash would double it. */
+button,
+a,
+label {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/*
+ * Lucide draws on a 24px grid, so at 16px its 2px stroke renders at ~1.33px.
+ * Non-scaling strokes keep the rendered width at the stroke-width we set,
+ * which matches the medium-weight text the icons sit beside.
+ */
+svg.lucide * {
+  vector-effect: non-scaling-stroke;
+}
+
+/*
+ * Shared press feedback. Colors and shadows ease softly (200ms); the press
+ * itself stays quick so the UI still feels like it's listening.
+ */
+@utility pressable {
+  transition-property: color, background-color, border-color, box-shadow, transform;
+  transition-duration: 200ms;
+  transition-timing-function: var(--ease-soft);
+  @media (prefers-reduced-motion: no-preference) {
+    &:active:not(:disabled) {
+      transform: scale(0.98);
+      transition-duration: 120ms;
+    }
+  }
+}
+
+/* Status text, notices and inline errors fade in instead of popping. */
+@utility fade-in {
+  transition:
+    opacity 280ms var(--ease-soft),
+    transform 280ms var(--ease-soft);
+  @starting-style {
+    opacity: 0;
+    transform: translateY(-2px);
+  }
+}
+
+/*
+ * Small controls keep their look but get a 44px-minimum invisible hit area,
+ * centered on the control, so they're easy to tap.
+ */
+@utility hit-area {
+  position: relative;
+  &::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    translate: -50% -50%;
+  }
+}
+
+/* Dialogs: a soft centered entrance. Modals aren't anchored to a trigger. */
+dialog[open] {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  transition:
+    opacity 260ms var(--ease-soft),
+    transform 260ms var(--ease-soft);
+  @starting-style {
+    opacity: 0;
+    transform: translateY(6px) scale(0.97);
+  }
+}
+dialog[open]::backdrop {
+  background: oklch(0.2 0.01 268 / 0.28);
+  backdrop-filter: blur(3px);
+  opacity: 1;
+  transition: opacity 260ms var(--ease-soft);
+  @starting-style {
+    opacity: 0;
+  }
+}
+
+/* A swapped-in icon (e.g. Copy -> Check) grows in rather than popping. */
+.icon-enter {
+  transition:
+    opacity 160ms var(--ease-out),
+    transform 160ms var(--ease-out);
+  @starting-style {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+
+@keyframes fade-only {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Reduced motion keeps fades (they aid comprehension) but drops movement. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+  dialog[open],
+  .icon-enter,
+  .fade-in {
+    transform: none !important;
+  }
+  /* Page entrance becomes a plain fade. */
+  .animate-page-in {
+    animation-name: fade-only;
+  }
+  .animate-shimmer {
+    animation: none;
+  }
+  .animate-spin {
+    animation-duration: 1.5s;
   }
 }

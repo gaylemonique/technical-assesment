@@ -68,8 +68,10 @@ export function ReportPreview({ reportId, content, context, onCopied }: ReportPr
                 onClick={() => setFormat(tab.format)}
                 onKeyDown={handleKeyDown}
                 className={cn(
-                  "focus-ring rounded-md px-3 py-1 text-sm font-medium transition-colors",
-                  selected ? "bg-surface-muted text-ink" : "text-ink-muted hover:text-ink",
+                  "focus-ring pressable hit-area rounded-full border px-3 py-1 text-sm font-medium",
+                  selected
+                    ? "border-ink bg-ink text-white"
+                    : "border-line-strong text-ink-muted hover:text-ink",
                 )}
               >
                 {tab.label}
@@ -84,16 +86,19 @@ export function ReportPreview({ reportId, content, context, onCopied }: ReportPr
         role="tabpanel"
         aria-labelledby={`${id}-tab-${format}`}
         tabIndex={0}
-        className="focus-ring border-line bg-surface rounded-lg border shadow-[0_1px_0_var(--line)]"
+        // Concentric corners: the well's radius is the sheet's 8px plus its padding.
+        className="focus-ring bg-surface-muted rounded-[22px] p-2.5 sm:rounded-[24px] sm:p-3"
       >
         {text === null ? (
-          <p className="text-ink-muted p-6 text-sm">
+          <p className="text-ink-muted bg-surface rounded-md p-6 text-sm">
             The preview isn&apos;t available right now. Your edits are still saved.
           </p>
         ) : (
           <pre
             className={cn(
-              "text-ink max-h-[32rem] overflow-auto p-6 break-words whitespace-pre-wrap",
+              "text-ink bg-surface max-h-[34rem] overflow-auto rounded-md px-6 py-7 break-words whitespace-pre-wrap sm:px-8",
+              // The transparent border is what forced-colors mode draws once it drops the shadow.
+              "border border-transparent shadow-[var(--shadow-float)]",
               format === "email"
                 ? "font-serif text-[1.0625rem] leading-[1.65]"
                 : "font-sans text-[0.9375rem] leading-relaxed",

@@ -6,7 +6,11 @@ export function Skeleton({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       aria-hidden
-      className={cn("bg-surface-muted animate-pulse rounded-md", className)}
+      // A soft highlight sweeping across, rather than the whole block blinking.
+      className={cn(
+        "animate-shimmer rounded-md bg-[linear-gradient(90deg,var(--surface-muted)_25%,#f8f8f6_50%,var(--surface-muted)_75%)] bg-[length:200%_100%]",
+        className,
+      )}
       {...props}
     />
   );

@@ -39,7 +39,7 @@ export function ClientsManager({ clients }: { clients: Client[] }) {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-5">
       <p aria-live="polite" className="sr-only">
         {notice}
       </p>
@@ -65,15 +65,18 @@ export function ClientsManager({ clients }: { clients: Client[] }) {
       )}
 
       {clients.length === 0 ? (
-        <EmptyState
-          icon={Users}
-          title="No clients yet"
-          description="Each client gets its own default tone and style notes, so every report sounds right for them."
-        />
+        // The add form already says "Add your first client"; don't repeat it.
+        showAddForm ? null : (
+          <EmptyState
+            icon={Users}
+            title="No clients yet"
+            description="Each client gets its own default tone and style notes, so every report sounds right for them."
+          />
+        )
       ) : (
-        <ul className="divide-line border-line bg-surface divide-y rounded-lg border">
+        <ul className="divide-line bg-surface divide-y rounded-lg border border-transparent px-4 shadow-[var(--shadow-soft)] sm:px-5">
           {clients.map((client) => (
-            <li key={client.id} className="px-5 py-4">
+            <li key={client.id} className="py-4">
               {editingId === client.id ? (
                 <div className="py-2">
                   <h2 className="sr-only">Edit {client.name}</h2>
