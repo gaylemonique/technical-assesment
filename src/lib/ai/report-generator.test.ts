@@ -15,6 +15,7 @@ const input: ReportGenerationInput = {
   clientName: "Acme",
   contactName: "Dana",
   styleNotes: null,
+  project: null,
   previous: null,
 };
 

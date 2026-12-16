@@ -24,6 +24,8 @@ const report: Report = {
   id: "8d0f7a4e-5c1b-4e7a-9a43-0d6b2c3f1a11",
   clientId: "1b4e28ba-2fa1-41d2-883f-0016d3cca427",
   clientName: "Acme Coaching",
+  projectId: null,
+  projectTitle: null,
   kind: "weekly",
   weekStart: "2026-12-14",
   reportDate: "2026-12-14",

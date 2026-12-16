@@ -1,6 +1,8 @@
 import "server-only";
 
 import { getClient } from "@/features/clients/queries";
+import { getProject } from "@/features/projects/queries";
+import type { Project } from "@/features/projects/schemas";
 import { AppError } from "@/lib/action-result";
 import {
   generateReportContent,
@@ -34,6 +36,7 @@ export type ReportServiceDeps = { generate?: ReportGenerator; learnStyle?: Style
 
 const REPORT_NOT_FOUND = "That report no longer exists.";
 const CLIENT_NOT_FOUND = "That client no longer exists.";
+const PROJECT_NOT_FOUND = "That project no longer exists. Pick another or none.";
 
 async function requireReport(supabase: SupabaseServerClient, reportId: string): Promise<Report> {
   const report = await repo.findReportById(supabase, reportId);
@@ -47,10 +50,27 @@ async function requireClient(supabase: SupabaseServerClient, clientId: string) {
   return client;
 }
 
-/** What the client was told last time, for the follow-up check. */
+/** The project a new report is about; it must belong to the report's client. */
+async function requireProject(
+  supabase: SupabaseServerClient,
+  projectId: string,
+  clientId: string,
+): Promise<Project> {
+  const project = await getProject(supabase, projectId);
+  if (!project || project.clientId !== clientId) {
+    throw new AppError("NOT_FOUND", PROJECT_NOT_FOUND);
+  }
+  return project;
+}
+
+function projectContext(project: Project | null): ReportGenerationInput["project"] {
+  return project ? { title: project.title, description: project.description } : null;
+}
+
+/** What the client was told last time about the same work, for the follow-up check. */
 async function loadPrevious(
   supabase: SupabaseServerClient,
-  report: Pick<Report, "clientId" | "kind" | "weekStart" | "reportDate">,
+  report: Pick<Report, "clientId" | "projectId" | "kind" | "weekStart" | "reportDate">,
 ): Promise<ReportGenerationInput["previous"]> {
   const previous = await repo.findPreviousReport(supabase, report);
   if (!previous) return null;
@@ -70,8 +90,15 @@ export async function generateReport(
 ): Promise<Report> {
   const generate = deps.generate ?? generateReportContent;
   const client = await requireClient(supabase, input.clientId);
+  const project = input.projectId
+    ? await requireProject(supabase, input.projectId, client.id)
+    : null;
   const period = { kind: input.kind, ...reportPeriod(input.kind, input.reportDate) };
-  const previous = await loadPrevious(supabase, { clientId: client.id, ...period });
+  const previous = await loadPrevious(supabase, {
+    clientId: client.id,
+    projectId: project?.id ?? null,
+    ...period,
+  });
 
   const result = await generate({
     rawNotes: input.rawNotes,
@@ -80,11 +107,13 @@ export async function generateReport(
     clientName: client.name,
     contactName: client.contactName,
     styleNotes: client.styleNotes,
+    project: projectContext(project),
     previous,
   });
 
   const report = await repo.insertReport(supabase, userId, {
     clientId: client.id,
+    projectId: project?.id ?? null,
     ...period,
     rawNotes: input.rawNotes,
     tone: input.tone,
@@ -103,6 +132,7 @@ export async function generateReport(
     outputTokens: result.outputTokens,
     followUps: result.followUps.length,
     kind: input.kind,
+    withProject: project !== null,
   });
 
   return report;
@@ -122,6 +152,8 @@ export async function regenerateReport(
   const existing = await requireReport(supabase, input.reportId);
   const client = await requireClient(supabase, existing.clientId);
   const tone = input.tone ?? existing.tone;
+  // The project may have been deleted since; then the report is just the client's.
+  const project = existing.projectId ? await getProject(supabase, existing.projectId) : null;
   const previous = await loadPrevious(supabase, existing);
 
   const result = await generate({
@@ -133,6 +165,7 @@ export async function regenerateReport(
     clientName: client.name,
     contactName: client.contactName,
     styleNotes: client.styleNotes,
+    project: projectContext(project),
     previous,
   });
 

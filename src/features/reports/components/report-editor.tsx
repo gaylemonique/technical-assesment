@@ -196,6 +196,9 @@ export function ReportEditor({ report: initialReport, contactName, sender }: Rep
         <div className="space-y-2">
           <h1 className="text-ink text-title">{report.clientName}</h1>
           <p className="text-ink-muted">
+            {report.projectTitle && (
+              <span className="text-ink font-medium">{report.projectTitle} · </span>
+            )}
             {report.kind === "daily" ? `Daily update for ${period}` : `Week of ${period}`}
           </p>
           <div className="flex flex-wrap gap-2">

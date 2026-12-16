@@ -39,7 +39,8 @@ export function ReportList({ reports }: { reports: ReportSummary[] }) {
                 </Link>
               </h2>
               <p className="text-ink-muted text-sm">
-                {report.clientName},{" "}
+                {report.clientName}
+                {report.projectTitle && ` · ${report.projectTitle}`},{" "}
                 {report.kind === "daily"
                   ? `daily for ${formatReportPeriod(report)}`
                   : `week of ${formatReportPeriod(report)}`}

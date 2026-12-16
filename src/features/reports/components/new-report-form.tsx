@@ -10,6 +10,8 @@ import { FieldError, FieldHint, Input, Label, Select, Textarea } from "@/compone
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { createClientAction } from "@/features/clients/actions";
 import type { Client } from "@/features/clients/schemas";
+import { createProjectAction } from "@/features/projects/actions";
+import { PROJECT_TITLE_MAX, type Project } from "@/features/projects/schemas";
 import type { ActionError } from "@/lib/action-result";
 import { cn } from "@/lib/utils";
 
@@ -29,14 +31,19 @@ import { WeekStepper } from "./week-stepper";
 
 const NOTES_MIN = 20;
 const CLIENT_NAME_MAX = 80;
-// The client may not exist yet on first run, so validate everything but its id.
-const draftSchema = generateReportInputSchema.omit({ clientId: true });
+// The client and project may not exist yet, so validate everything but their ids.
+const draftSchema = generateReportInputSchema.omit({ clientId: true, projectId: true });
+/** The project select's value for "create one from the title I type". */
+const NEW_PROJECT = "new";
 
 export function NewReportForm({
   clients,
+  projects = [],
   initialNotes = "",
 }: {
   clients: Client[];
+  /** Every project; the form offers the selected client's active ones. */
+  projects?: Project[];
   initialNotes?: string;
 }) {
   const id = useId();
@@ -49,6 +56,17 @@ export function NewReportForm({
       : clients;
 
   const [clientId, setClientId] = useState(clients[0]?.id ?? "");
+  // "" means no project: a general update for the client.
+  const [projectId, setProjectId] = useState("");
+  const [newProjectTitle, setNewProjectTitle] = useState("");
+  const [projectTitleError, setProjectTitleError] = useState<string | null>(null);
+  const [createdProjects, setCreatedProjects] = useState<Project[]>([]);
+  const clientProjects = [...projects, ...createdProjects].filter(
+    (project, index, all) =>
+      project.clientId === clientId &&
+      !project.archived &&
+      all.findIndex((other) => other.id === project.id) === index,
+  );
   // First run: no clients yet, so the user just types a name and we save it on generate.
   const [newClientName, setNewClientName] = useState("");
   const [clientNameError, setClientNameError] = useState<string | null>(null);
@@ -63,10 +81,25 @@ export function NewReportForm({
   const [isPending, startTransition] = useTransition();
 
   const needsClient = allClients.length === 0;
-  const values = { clientId, kind, reportDate: kind === "daily" ? day : weekStart, rawNotes, tone };
+  // On first run the project is a plain optional title; otherwise the select decides.
+  const wantsNewProject = needsClient || projectId === NEW_PROJECT;
+  const trimmedProjectTitle = newProjectTitle.trim();
+  const values = {
+    clientId,
+    projectId: projectId && projectId !== NEW_PROJECT ? projectId : null,
+    kind,
+    reportDate: kind === "daily" ? day : weekStart,
+    rawNotes,
+    tone,
+  };
   const trimmedClientName = newClientName.trim();
+  const projectValid = needsClient
+    ? trimmedProjectTitle.length <= PROJECT_TITLE_MAX
+    : projectId !== NEW_PROJECT ||
+      (trimmedProjectTitle.length > 0 && trimmedProjectTitle.length <= PROJECT_TITLE_MAX);
   const isValid =
     draftSchema.safeParse(values).success &&
+    projectValid &&
     (needsClient
       ? trimmedClientName.length > 0 && trimmedClientName.length <= CLIENT_NAME_MAX
       : generateReportInputSchema.safeParse(values).success);
@@ -83,6 +116,10 @@ export function NewReportForm({
     client: `${id}-client`,
     clientHint: `${id}-client-hint`,
     clientError: `${id}-client-error`,
+    project: `${id}-project`,
+    projectTitle: `${id}-project-title`,
+    projectHint: `${id}-project-hint`,
+    projectError: `${id}-project-error`,
     week: `${id}-week`,
     weekHint: `${id}-week-hint`,
     notes: `${id}-notes`,
@@ -93,6 +130,9 @@ export function NewReportForm({
 
   function handleClientChange(nextId: string) {
     setClientId(nextId);
+    // Projects belong to one client, so a new client starts with none picked.
+    setProjectId("");
+    setProjectTitleError(null);
     const client = allClients.find((item) => item.id === nextId);
     if (client) {
       setTone(client.tone);
@@ -104,6 +144,7 @@ export function NewReportForm({
     if (!isValid || isPending) return;
     setError(null);
     setClientNameError(null);
+    setProjectTitleError(null);
     startTransition(async () => {
       let targetClientId = clientId;
       if (needsClient) {
@@ -130,7 +171,34 @@ export function NewReportForm({
         targetClientId = created.data.id;
       }
 
-      const result = await generateReportAction({ ...values, clientId: targetClientId });
+      let targetProjectId = values.projectId;
+      if (wantsNewProject && trimmedProjectTitle) {
+        const created = await createProjectAction({
+          clientId: targetClientId,
+          title: trimmedProjectTitle,
+          description: "",
+        });
+        if (!created.ok) {
+          const titleMessage =
+            created.error.code === "CONFLICT"
+              ? created.error.message
+              : created.error.fieldErrors?.title?.[0];
+          if (titleMessage) setProjectTitleError(titleMessage);
+          else setError(created.error);
+          return;
+        }
+        // As with the client: a retry reuses this project instead of creating it again.
+        setCreatedProjects((current) => [...current, created.data]);
+        setProjectId(created.data.id);
+        setNewProjectTitle("");
+        targetProjectId = created.data.id;
+      }
+
+      const result = await generateReportAction({
+        ...values,
+        clientId: targetClientId,
+        projectId: targetProjectId,
+      });
       if (!result.ok) {
         setError(result.error);
         return;
@@ -222,6 +290,54 @@ export function NewReportForm({
         )}
       </div>
 
+      <div className="grid gap-4 sm:grid-cols-2">
+        {!needsClient && (
+          <div className="space-y-1.5">
+            <Label htmlFor={ids.project}>Project</Label>
+            <Select
+              id={ids.project}
+              value={projectId}
+              onChange={(event) => {
+                setProjectId(event.target.value);
+                setProjectTitleError(null);
+              }}
+              aria-describedby={ids.projectHint}
+              disabled={isPending}
+            >
+              <option value="">No project: a general update</option>
+              {clientProjects.map((project) => (
+                <option key={project.id} value={project.id}>
+                  {project.title}
+                </option>
+              ))}
+              <option value={NEW_PROJECT}>New project…</option>
+            </Select>
+            <FieldHint id={ids.projectHint}>
+              Each project keeps its own history, so commitments carry over per project.
+            </FieldHint>
+          </div>
+        )}
+        {wantsNewProject && (
+          <div className="space-y-1.5">
+            <Label htmlFor={ids.projectTitle}>
+              {needsClient ? "Project (optional)" : "Project title"}
+            </Label>
+            <Input
+              id={ids.projectTitle}
+              value={newProjectTitle}
+              onChange={(event) => setNewProjectTitle(event.target.value)}
+              maxLength={PROJECT_TITLE_MAX}
+              placeholder="e.g. Website redesign"
+              aria-invalid={projectTitleError ? true : undefined}
+              aria-describedby={projectTitleError ? ids.projectError : undefined}
+              disabled={isPending}
+              required={!needsClient}
+            />
+            <FieldError id={ids.projectError} message={projectTitleError} />
+          </div>
+        )}
+      </div>
+
       <div className="space-y-1.5">
         <div className="flex items-baseline justify-between gap-4">
           <Label htmlFor={ids.notes}>
@@ -289,7 +405,9 @@ export function NewReportForm({
                 ? null
                 : needsClient
                   ? "Add a client name and your notes to continue."
-                  : "Pick a client and add your notes to continue."}
+                  : projectId === NEW_PROJECT && !trimmedProjectTitle
+                    ? "Give the new project a title, or pick another."
+                    : "Pick a client and add your notes to continue."}
           </p>
         </div>
 

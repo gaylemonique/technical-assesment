@@ -15,10 +15,13 @@ import {
 } from "./schemas";
 import type { ReportStatsRow } from "./stats";
 
-/** Rows include the owning client's name through the reports → clients foreign key. */
-const REPORT_COLUMNS = "*, clients(name)";
+/** Rows include the client's name and the project's title through their foreign keys. */
+const REPORT_COLUMNS = "*, clients(name), projects(title)";
 
-type ReportRow = TableRow<"reports"> & { clients: { name: string } | null };
+type ReportRow = TableRow<"reports"> & {
+  clients: { name: string } | null;
+  projects: { title: string } | null;
+};
 
 export type ReportEventType = TableRow<"report_events">["type"];
 
@@ -47,6 +50,8 @@ export function toReport(row: ReportRow): Report {
     id: row.id,
     clientId: row.client_id,
     clientName: row.clients?.name ?? "",
+    projectId: row.project_id,
+    projectTitle: row.projects?.title ?? null,
     kind: row.kind,
     weekStart: row.week_start,
     reportDate: row.report_date,
@@ -78,7 +83,7 @@ export async function findReportSummaries(
   const { data, error } = await supabase
     .from("reports")
     .select(
-      "id, client_id, kind, week_start, report_date, created_at, copied_at, final_content, clients(name)",
+      "id, client_id, project_id, kind, week_start, report_date, created_at, copied_at, final_content, clients(name), projects(title)",
     )
     .order("created_at", { ascending: false })
     .limit(limit);
@@ -88,6 +93,8 @@ export async function findReportSummaries(
     id: row.id,
     clientId: row.client_id,
     clientName: row.clients?.name ?? "",
+    projectId: row.project_id,
+    projectTitle: row.projects?.title ?? null,
     kind: row.kind,
     weekStart: row.week_start,
     reportDate: row.report_date,
@@ -117,20 +124,30 @@ export type PreviousReport = {
 };
 
 /**
- * What the client was last told before this report. A weekly looks back to
- * the previous weekly. A daily looks back to the latest earlier daily, or a
- * weekly from an earlier week (a weekly for the same week is written after
- * the dailies, so it isn't "before" them). Uses reports_client_date_idx.
+ * What the client was last told before this report, about the same work: the
+ * same project, or (for a report without one) the client's other reports
+ * without one. A weekly looks back to the previous weekly. A daily looks back
+ * to the latest earlier daily, or a weekly from an earlier week (a weekly for
+ * the same week is written after the dailies, so it isn't "before" them).
  */
 export async function findPreviousReport(
   supabase: SupabaseServerClient,
-  report: { clientId: string; kind: ReportKind; weekStart: string; reportDate: string },
+  report: {
+    clientId: string;
+    projectId: string | null;
+    kind: ReportKind;
+    weekStart: string;
+    reportDate: string;
+  },
 ): Promise<PreviousReport | null> {
   let query = supabase
     .from("reports")
     .select("kind, report_date, final_content")
     .eq("client_id", report.clientId)
     .lt("report_date", report.reportDate);
+  query = report.projectId
+    ? query.eq("project_id", report.projectId)
+    : query.is("project_id", null);
   query =
     report.kind === "weekly"
       ? query.eq("kind", "weekly")
@@ -177,6 +194,7 @@ export async function findRecentClientReports(
 
 export type NewReport = {
   clientId: string;
+  projectId: string | null;
   kind: ReportKind;
   weekStart: string;
   reportDate: string;
@@ -200,6 +218,7 @@ export async function insertReport(
     .insert({
       user_id: userId,
       client_id: report.clientId,
+      project_id: report.projectId,
       kind: report.kind,
       week_start: report.weekStart,
       report_date: report.reportDate,

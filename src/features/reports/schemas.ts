@@ -81,6 +81,8 @@ export const weekStartSchema = z.iso.date();
 
 export const generateReportInputSchema = z.object({
   clientId: z.uuid(),
+  /** Optional: the client's project this report is about. */
+  projectId: z.uuid().nullable(),
   kind: reportKindSchema,
   /** The day a daily covers, or any day in the week a weekly covers (YYYY-MM-DD). */
   reportDate: z.iso.date(),
@@ -116,6 +118,9 @@ export type Report = {
   id: string;
   clientId: string;
   clientName: string;
+  /** The client's project this report is about, if any. */
+  projectId: string | null;
+  projectTitle: string | null;
   kind: ReportKind;
   /** Monday of the report's week, for both kinds. */
   weekStart: string;
@@ -136,7 +141,16 @@ export type Report = {
 
 export type ReportSummary = Pick<
   Report,
-  "id" | "clientId" | "clientName" | "kind" | "weekStart" | "reportDate" | "createdAt" | "copiedAt"
+  | "id"
+  | "clientId"
+  | "clientName"
+  | "projectId"
+  | "projectTitle"
+  | "kind"
+  | "weekStart"
+  | "reportDate"
+  | "createdAt"
+  | "copiedAt"
 > & { subject: string };
 
 /** Aggregates behind the "is it working?" dashboard. */

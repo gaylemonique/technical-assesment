@@ -22,7 +22,9 @@ const baseRow = {
   copied_at: null,
   created_at: "2026-12-16T10:00:00Z",
   updated_at: "2026-12-16T11:00:00Z",
+  project_id: null,
   clients: { name: "Acme" },
+  projects: null,
 };
 
 describe("toReport", () => {
@@ -31,6 +33,8 @@ describe("toReport", () => {
       id: baseRow.id,
       clientId: baseRow.client_id,
       clientName: "Acme",
+      projectId: null,
+      projectTitle: null,
       kind: "weekly",
       weekStart: "2026-12-14",
       reportDate: "2026-12-14",

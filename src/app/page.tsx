@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { listClients } from "@/features/clients/queries";
+import { listProjects } from "@/features/projects/queries";
 import { shouldShowWelcome, WELCOME_COOKIE } from "@/features/onboarding/welcome";
 import { HowItWorks } from "@/features/reports/components/how-it-works";
 import { NewReportForm } from "@/features/reports/components/new-report-form";
@@ -27,7 +28,7 @@ async function HomeLoader({ searchParams }: Pick<PageProps<"/">, "searchParams">
     cookies(),
     createSupabaseServerClient(),
   ]);
-  const clients = await listClients(supabase);
+  const [clients, projects] = await Promise.all([listClients(supabase), listProjects(supabase)]);
 
   // The welcome screen opens each visit (see features/onboarding/welcome.ts).
   if (
@@ -45,7 +46,7 @@ async function HomeLoader({ searchParams }: Pick<PageProps<"/">, "searchParams">
     <div>
       <PageHeader
         title="New report"
-        description="Paste this week's notes as they are. Weekwrap turns them into a report your client can read in a minute."
+        description="Paste your notes as they are, for a client or one of their projects. Weekwrap turns them into a report they can read in a minute."
       />
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_16rem] lg:gap-8">
         {/* Below the form until there's room for a side column: on a phone the
@@ -59,6 +60,7 @@ async function HomeLoader({ searchParams }: Pick<PageProps<"/">, "searchParams">
         <Card>
           <NewReportForm
             clients={clients}
+            projects={projects}
             initialNotes={params.sample === undefined ? "" : SAMPLE_NOTES}
           />
         </Card>
