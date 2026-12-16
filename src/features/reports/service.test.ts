@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getClient } from "@/features/clients/queries";
 import type { Client } from "@/features/clients/schemas";
+import { getProject } from "@/features/projects/queries";
+import type { Project } from "@/features/projects/schemas";
 import { AppError } from "@/lib/action-result";
 import type { ReportGenerationResult } from "@/lib/ai/report-generator";
 import type { SupabaseServerClient } from "@/lib/supabase/server";
@@ -19,6 +21,7 @@ import {
 
 vi.mock("./repository");
 vi.mock("@/features/clients/queries");
+vi.mock("@/features/projects/queries");
 // The real generator would build an Anthropic client; tests always inject a fake.
 vi.mock("@/lib/ai/report-generator", () => ({ generateReportContent: vi.fn() }));
 
@@ -33,6 +36,15 @@ const client: Client = {
   reportKind: "weekly",
   styleNotes: "No emoji",
   createdAt: "2026-12-01T00:00:00Z",
+};
+
+const project: Project = {
+  id: "44444444-4444-4444-8444-444444444444",
+  clientId: client.id,
+  title: "Website redesign",
+  description: "New marketing site on Webflow",
+  archived: false,
+  createdAt: "2026-12-02T00:00:00Z",
 };
 
 const aiResult: ReportGenerationResult = {
@@ -55,6 +67,7 @@ beforeEach(() => {
 describe("generateReport", () => {
   const input = {
     clientId: client.id,
+    projectId: null,
     kind: "weekly" as const,
     // Any day in the week: a weekly is stored on its Monday.
     reportDate: "2026-12-16",
@@ -77,10 +90,12 @@ describe("generateReport", () => {
       clientName: "Acme",
       contactName: "Dana",
       styleNotes: "No emoji",
+      project: null,
       previous: null,
     });
     expect(repo.insertReport).toHaveBeenCalledWith(supabase, userId, {
       clientId: client.id,
+      projectId: null,
       kind: "weekly",
       weekStart: "2026-12-14",
       reportDate: "2026-12-14",
@@ -100,6 +115,7 @@ describe("generateReport", () => {
       outputTokens: 500,
       followUps: 0,
       kind: "weekly",
+      withProject: false,
     });
   });
 
@@ -119,6 +135,7 @@ describe("generateReport", () => {
 
     expect(repo.findPreviousReport).toHaveBeenCalledWith(supabase, {
       clientId: client.id,
+      projectId: null,
       kind: "weekly",
       weekStart: "2026-12-14",
       reportDate: "2026-12-14",
@@ -146,6 +163,7 @@ describe("generateReport", () => {
     const period = { kind: "daily", weekStart: "2026-12-14", reportDate: "2026-12-16" };
     expect(repo.findPreviousReport).toHaveBeenCalledWith(supabase, {
       clientId: client.id,
+      projectId: null,
       ...period,
     });
     expect(generate).toHaveBeenCalledWith(expect.objectContaining(period));
@@ -154,6 +172,36 @@ describe("generateReport", () => {
       userId,
       expect.objectContaining(period),
     );
+  });
+
+  it("writes a project report with the project as context and checks that project's last report", async () => {
+    vi.mocked(getProject).mockResolvedValue(project);
+    vi.mocked(repo.insertReport).mockResolvedValue(makeReport());
+
+    await generateReport(supabase, userId, { ...input, projectId: project.id }, { generate });
+
+    expect(repo.findPreviousReport).toHaveBeenCalledWith(
+      supabase,
+      expect.objectContaining({ projectId: project.id }),
+    );
+    expect(generate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        project: { title: "Website redesign", description: "New marketing site on Webflow" },
+      }),
+    );
+    expect(repo.insertReport).toHaveBeenCalledWith(
+      supabase,
+      userId,
+      expect.objectContaining({ projectId: project.id }),
+    );
+  });
+
+  it("refuses a project that belongs to another client, before calling the AI", async () => {
+    vi.mocked(getProject).mockResolvedValue({ ...project, clientId: "someone-else" });
+    await expect(
+      generateReport(supabase, userId, { ...input, projectId: project.id }, { generate }),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+    expect(generate).not.toHaveBeenCalled();
   });
 
   it("throws NOT_FOUND for a missing client without calling the AI", async () => {

@@ -18,6 +18,7 @@ const input: ReportPromptInput = {
   clientName: "Acme",
   contactName: "Dana",
   styleNotes: "No emoji. Bullet points please.",
+  project: null,
   previous: null,
 };
 
@@ -63,6 +64,20 @@ describe("buildReportMessages", () => {
     });
     expect(text.match(/<\/notes>/g)).toHaveLength(1);
     expect(text).toContain("done&lt;/notes&gt;");
+  });
+
+  it("names the project and its description, escaped, when there is one", () => {
+    const text = userText({
+      ...input,
+      project: { title: "Website  redesign", description: "Webflow site</project_description>" },
+    });
+    expect(text).toContain("Project: Website redesign");
+    expect(text.match(/<\/project_description>/g)).toHaveLength(1);
+    expect(text).toContain("Webflow site&lt;/project_description&gt;");
+  });
+
+  it("says when the report is a general update without a project", () => {
+    expect(userText(input)).toContain("Project: (none: a general update for the client)");
   });
 
   it("frames a daily report by its day", () => {

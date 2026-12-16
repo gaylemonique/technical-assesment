@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
+import { ClientProjects } from "@/features/projects/components/client-projects";
+import type { Project } from "@/features/projects/schemas";
 import { suggestStyleNotesAction } from "@/features/reports/actions";
 import type { StyleSuggestionsResult } from "@/features/reports/schemas";
 import { TONE_LABELS } from "@/features/reports/tones";
@@ -16,7 +18,13 @@ import type { Client } from "../schemas";
 import { ClientForm } from "./client-form";
 import { LearnStyleDialog } from "./learn-style-dialog";
 
-export function ClientsManager({ clients }: { clients: Client[] }) {
+export function ClientsManager({
+  clients,
+  projects = [],
+}: {
+  clients: Client[];
+  projects?: Project[];
+}) {
   const [adding, setAdding] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<Client | null>(null);
@@ -150,6 +158,13 @@ export function ClientsManager({ clients }: { clients: Client[] }) {
                   </div>
                 </div>
               )}
+              {editingId !== client.id && (
+                <ClientProjects
+                  clientId={client.id}
+                  clientName={client.name}
+                  projects={projects.filter((project) => project.clientId === client.id)}
+                />
+              )}
             </li>
           ))}
         </ul>
@@ -182,7 +197,7 @@ export function ClientsManager({ clients }: { clients: Client[] }) {
         error={deleteError}
         destructive
         title={`Delete ${deleting?.name ?? "client"}?`}
-        description="This also deletes every report you've written for this client. It can't be undone."
+        description="This also deletes this client's projects and every report you've written for them. It can't be undone."
         confirmLabel="Delete client and reports"
       />
     </div>

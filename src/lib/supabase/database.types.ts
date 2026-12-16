@@ -48,6 +48,48 @@ export type Database = {
         };
         Relationships: [];
       };
+      projects: {
+        Row: {
+          archived_at: string | null;
+          client_id: string;
+          created_at: string;
+          description: string | null;
+          id: string;
+          title: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          archived_at?: string | null;
+          client_id: string;
+          created_at?: string;
+          description?: string | null;
+          id?: string;
+          title: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Update: {
+          archived_at?: string | null;
+          client_id?: string;
+          created_at?: string;
+          description?: string | null;
+          id?: string;
+          title?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "projects_client_id_fkey";
+            columns: ["client_id"];
+            isOneToOne: false;
+            referencedRelation: "clients";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       report_events: {
         Row: {
           created_at: string;
@@ -98,6 +140,7 @@ export type Database = {
           kind: Database["public"]["Enums"]["report_kind"];
           model: string;
           output_tokens: number;
+          project_id: string | null;
           raw_notes: string;
           report_date: string;
           tone: Database["public"]["Enums"]["report_tone"];
@@ -119,6 +162,7 @@ export type Database = {
           kind?: Database["public"]["Enums"]["report_kind"];
           model: string;
           output_tokens?: number;
+          project_id?: string | null;
           raw_notes: string;
           report_date: string;
           tone: Database["public"]["Enums"]["report_tone"];
@@ -139,6 +183,7 @@ export type Database = {
           kind?: Database["public"]["Enums"]["report_kind"];
           model?: string;
           output_tokens?: number;
+          project_id?: string | null;
           raw_notes?: string;
           report_date?: string;
           tone?: Database["public"]["Enums"]["report_tone"];
@@ -153,6 +198,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "clients";
             referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "reports_project_fkey";
+            columns: ["project_id", "client_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["id", "client_id"];
           },
         ];
       };

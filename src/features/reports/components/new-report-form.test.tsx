@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Client } from "@/features/clients/schemas";
+import type { Project } from "@/features/projects/schemas";
 
 import {
   addWeeks,
@@ -21,10 +22,12 @@ const clientActions = vi.hoisted(() => ({
   updateClientAction: vi.fn(),
   deleteClientAction: vi.fn(),
 }));
+const projectActions = vi.hoisted(() => ({ createProjectAction: vi.fn() }));
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
 
 vi.mock("../actions", () => reportActions);
 vi.mock("@/features/clients/actions", () => clientActions);
+vi.mock("@/features/projects/actions", () => projectActions);
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
 const clients: Client[] = [
@@ -45,6 +48,33 @@ const clients: Client[] = [
     reportKind: "daily",
     styleNotes: null,
     createdAt: "2026-12-02T00:00:00Z",
+  },
+];
+
+const projects: Project[] = [
+  {
+    id: "5a1b2c3d-4e5f-4a6b-8c7d-8e9f0a1b2c3d",
+    clientId: clients[0].id,
+    title: "Website redesign",
+    description: null,
+    archived: false,
+    createdAt: "2026-12-03T00:00:00Z",
+  },
+  {
+    id: "6b2c3d4e-5f6a-4b7c-8d9e-9f0a1b2c3d4e",
+    clientId: clients[0].id,
+    title: "Old newsletter",
+    description: null,
+    archived: true,
+    createdAt: "2026-12-03T00:00:00Z",
+  },
+  {
+    id: "7c3d4e5f-6a7b-4c8d-9e0f-0a1b2c3d4e5f",
+    clientId: clients[1].id,
+    title: "Contract review",
+    description: null,
+    archived: false,
+    createdAt: "2026-12-03T00:00:00Z",
   },
 ];
 
@@ -209,6 +239,74 @@ describe("NewReportForm", () => {
       await screen.findByText("You already have a client with that name."),
     ).toBeInTheDocument();
     expect(screen.getByLabelText("Who is it for?")).toHaveAttribute("aria-invalid", "true");
+    expect(reportActions.generateReportAction).not.toHaveBeenCalled();
+  });
+
+  it("offers only the selected client's active projects", async () => {
+    const user = userEvent.setup();
+    render(<NewReportForm clients={clients} projects={projects} />);
+
+    const project = screen.getByLabelText("Project");
+    const options = () => [...project.querySelectorAll("option")].map((o) => o.textContent);
+    expect(options()).toEqual(["No project: a general update", "Website redesign", "New project…"]);
+
+    await user.selectOptions(screen.getByLabelText("Client"), "Brightline Legal");
+    expect(options()).toContain("Contract review");
+    expect(options()).not.toContain("Website redesign");
+  });
+
+  it("generates a report about the picked project", async () => {
+    const user = userEvent.setup();
+    render(<NewReportForm clients={clients} projects={projects} />);
+
+    await user.selectOptions(screen.getByLabelText("Project"), "Website redesign");
+    await user.click(screen.getByRole("button", { name: "Paste sample notes" }));
+    await user.click(generate());
+
+    expect(reportActions.generateReportAction).toHaveBeenCalledWith(
+      expect.objectContaining({ clientId: clients[0].id, projectId: projects[0].id }),
+    );
+  });
+
+  it("creates a new project from its title, then generates about it", async () => {
+    const user = userEvent.setup();
+    const created = { ...projects[0], id: "8d4e5f6a-7b8c-4d9e-8f0a-1b2c3d4e5f6a", title: "Launch" };
+    projectActions.createProjectAction.mockResolvedValue({ ok: true, data: created });
+    render(<NewReportForm clients={clients} projects={projects} />);
+
+    await user.selectOptions(screen.getByLabelText("Project"), "New project…");
+    await user.click(screen.getByRole("button", { name: "Paste sample notes" }));
+    expect(generate()).toBeDisabled();
+
+    await user.type(screen.getByLabelText("Project title"), "Launch");
+    await user.click(generate());
+
+    expect(projectActions.createProjectAction).toHaveBeenCalledWith({
+      clientId: clients[0].id,
+      title: "Launch",
+      description: "",
+    });
+    expect(reportActions.generateReportAction).toHaveBeenCalledWith(
+      expect.objectContaining({ projectId: created.id }),
+    );
+  });
+
+  it("shows a duplicate project title on its field and skips generation", async () => {
+    const user = userEvent.setup();
+    projectActions.createProjectAction.mockResolvedValue({
+      ok: false,
+      error: { code: "CONFLICT", message: "This client already has a project with that title." },
+    });
+    render(<NewReportForm clients={clients} projects={projects} />);
+
+    await user.selectOptions(screen.getByLabelText("Project"), "New project…");
+    await user.type(screen.getByLabelText("Project title"), "Website redesign");
+    await user.click(screen.getByRole("button", { name: "Paste sample notes" }));
+    await user.click(generate());
+
+    expect(
+      await screen.findByText("This client already has a project with that title."),
+    ).toBeInTheDocument();
     expect(reportActions.generateReportAction).not.toHaveBeenCalled();
   });
 });

@@ -6,10 +6,23 @@ code is organized and the rules for changing it.
 
 ## What this is
 
-**Weekwrap** turns a remote assistant's messy weekly notes into a client-ready
-end-of-week report. Paste notes → Claude returns a structured report → edit
-inline → copy as email or Slack text. Usage events feed an Insights page that
-answers "is this actually saving time?".
+**Weekwrap** turns a remote assistant's messy notes into a client-ready update:
+a weekly report or a daily end-of-day update, for a client or one of the client's
+projects. Paste notes → Claude returns a structured report and checks last time's
+commitments → edit inline → copy as email or Slack text, signed from Settings.
+Usage events feed an Insights page that answers "is this actually saving time?".
+
+Live at https://weekwrap.gaylemonique.dev (Vercel, deploys from `main`).
+
+### Domain
+
+| Concept    | Meaning                                                                                                                     |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Client     | Who the reports are for. Has a tone, style notes and a usual report kind (`weekly` or `daily`).                             |
+| Project    | A titled piece of work for one client, with an optional description given to the AI. Can be archived. Optional on a report. |
+| Report     | One `kind` (`weekly`/`daily`) for one `report_date` (a weekly's Monday, or a daily's day), optionally about one project.    |
+| Follow-ups | The previous report's commitments (same client and project) and whether this report's notes cover them.                     |
+| Settings   | Per user: sign-off name and line, theme, palette, text size, density, reduced motion.                                       |
 
 ## Stack
 
@@ -38,8 +51,9 @@ npm run build
 ```
 
 Setup: copy `.env.example` to `.env.local` and fill it in. The app needs a
-Supabase project with the migration in `supabase/migrations/` applied and
-**Anonymous sign-ins enabled** (Dashboard → Authentication → Sign In / Providers).
+Supabase project with every migration in `supabase/migrations/` applied (in filename
+order) and **Anonymous sign-ins enabled** (Dashboard → Authentication → Sign In /
+Providers).
 
 ## Project structure
 
@@ -47,7 +61,8 @@ Supabase project with the migration in `supabase/migrations/` applied and
 src/
   app/                    Routes only: pages, layouts, loading/error states.
                           Thin: fetch via feature queries, render feature components.
-  features/<feature>/     Everything for one domain area (reports, clients):
+  features/<feature>/     Everything for one domain area (reports, clients, projects,
+                          settings, onboarding):
     schemas.ts            Zod schemas + domain types. The contract for the feature.
     actions.ts            "use server" actions: the UI's only write path.
     service.ts            Use cases / business rules (server-only).
@@ -57,7 +72,7 @@ src/
     components/           UI specific to this feature.
   components/ui/          Generic, reusable UI primitives (Button, Textarea, ...).
   lib/
-    ai/                   Claude client + report generation prompt.
+    ai/                   Claude client, report prompt, style learner, error mapping.
     supabase/             Clients (server, session refresh), auth helper, DB types.
     action-result.ts      ActionResult type, AppError, error → result mapping.
     env.ts                Server env, validated with Zod (server-only).
@@ -108,7 +123,16 @@ Server component ──► queries.ts ──► repository.ts ──► Supabase
   (regenerate with the Supabase CLI or MCP `generate_typescript_types`).
 - Every table has RLS enabled with owner-only policies
   (`to authenticated using ((select auth.uid()) = user_id)`), and updates carry
-  `with check` too.
+  `with check` too. A row that points at another table (a project's client, a
+  report's project) checks in its policy, or through a composite foreign key, that
+  the target is the same user's.
+- **Every new table needs Data API grants in its migration.** This project does not
+  grant new tables to the API roles automatically; without
+  `grant select, insert, update, delete on public.<table> to authenticated;` (and
+  `revoke all … from anon;`) every query fails with `permission denied for table`,
+  even though RLS is correct.
+- Apply a migration to the production Supabase project before merging code that
+  depends on it; `main` deploys straight to the live site.
 - `reports.generated_content` is the untouched AI output; edits go to
   `final_content`. Don't overwrite `generated_content` except on regenerate.
 - Repositories map snake_case rows to camelCase domain types; nothing outside
@@ -116,12 +140,15 @@ Server component ──► queries.ts ──► repository.ts ──► Supabase
 
 **AI**
 
-- All Claude calls go through `src/lib/ai/`. Use structured outputs with
-  `reportContentSchema` so the response is validated, not string-parsed.
+- All Claude calls go through `src/lib/ai/`. Use structured outputs
+  (`generatedReportSchema` for reports, `styleSuggestionsSchema` for learn-from-edits)
+  so the response is validated, not string-parsed.
 - Handle `stop_reason: "refusal"` and SDK error classes (`Anthropic.RateLimitError`,
   etc.) and map them to `AppError` codes `AI_REFUSED`, `RATE_LIMITED`, `AI_UNAVAILABLE`.
 - The model comes from `ANTHROPIC_MODEL` (default `claude-opus-5-5`).
-- Never put user notes in the system prompt; they go in the user message.
+- Never put user notes in the system prompt; they go in the user message. That
+  includes style notes, project titles and descriptions, and previous commitments:
+  each goes in its own tagged block, escaped so it can't close the tag early.
 
 **UI**
 
@@ -131,6 +158,13 @@ Server component ──► queries.ts ──► repository.ts ──► Supabase
 - Accessible by default: labeled inputs, visible focus, keyboard-operable,
   `aria-live` for async status, contrast ≥ 4.5:1.
 - Every async action shows pending, success and error states.
+- Colours come from tokens in `globals.css`, never hard-coded: each token has a
+  light and a dark value (`light-dark()`), and palettes (`html[data-palette]`)
+  override only the accent tokens. A new palette must keep text at 4.5:1 on the page,
+  on surfaces and on `--accent-soft`, in both themes.
+- Settings that change the look (theme, palette, text size, density, motion) are
+  mirrored into the `weekwrap-display` cookie so a pre-paint script applies them
+  without a flash (`features/settings/display.ts`).
 
 **Code style**
 

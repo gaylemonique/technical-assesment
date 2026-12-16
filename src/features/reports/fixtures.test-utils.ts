@@ -19,6 +19,8 @@ export function makeReport(overrides: Partial<Report> = {}): Report {
     id: "11111111-1111-4111-8111-111111111111",
     clientId: "22222222-2222-4222-8222-222222222222",
     clientName: "Acme",
+    projectId: null,
+    projectTitle: null,
     kind: "weekly",
     weekStart: "2026-12-14",
     reportDate: "2026-12-14",
