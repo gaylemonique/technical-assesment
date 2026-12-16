@@ -1,6 +1,15 @@
 import Link from "next/link";
 import { Suspense } from "react";
 
+import {
+  MARK_CHECK_PATH,
+  MARK_CHECK_WIDTH,
+  MARK_NOTE_HEIGHT,
+  MARK_NOTE_LINES,
+  MARK_NOTE_OPACITY,
+  MARK_VIEWBOX,
+} from "@/components/brand/mark";
+
 import { ActiveNav } from "./active-nav";
 import { NavLinks } from "./nav-links";
 
@@ -26,23 +35,34 @@ export function SiteHeader() {
   );
 }
 
-/** Five stacked bars for the five working days, the last one closing the week. */
+/**
+ * The brand mark in theme colors, so it stays legible in dark mode
+ * (the favicon keeps the fixed brand green from MARK_COLORS).
+ */
 function WeekwrapMark() {
   return (
-    <svg aria-hidden viewBox="0 0 20 20" className="text-accent size-5">
-      {[0, 1, 2, 3].map((index) => (
-        <rect
-          key={index}
-          x="2"
-          y={2 + index * 3.5}
-          width="16"
-          height="2"
-          rx="1"
-          fill="currentColor"
-          opacity={0.35}
-        />
-      ))}
-      <rect x="2" y="16" width="16" height="2" rx="1" fill="currentColor" />
+    <svg aria-hidden viewBox={MARK_VIEWBOX} className="size-6 shrink-0">
+      <rect width="64" height="64" rx="15" className="fill-accent" />
+      <g className="fill-accent-ink" fillOpacity={MARK_NOTE_OPACITY}>
+        {MARK_NOTE_LINES.map((line) => (
+          <rect
+            key={line.y}
+            x={line.x}
+            y={line.y}
+            width={line.width}
+            height={MARK_NOTE_HEIGHT}
+            rx={MARK_NOTE_HEIGHT / 2}
+          />
+        ))}
+      </g>
+      <path
+        d={MARK_CHECK_PATH}
+        fill="none"
+        className="stroke-accent-ink"
+        strokeWidth={MARK_CHECK_WIDTH}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }
