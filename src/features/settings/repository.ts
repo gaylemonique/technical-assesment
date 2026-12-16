@@ -3,13 +3,19 @@ import "server-only";
 import type { TableInsert, TableRow } from "@/lib/supabase/database.types";
 import type { SupabaseServerClient } from "@/lib/supabase/server";
 
-import { DEFAULT_SETTINGS, type Settings, type SettingsInput } from "./schemas";
+import {
+  DEFAULT_SETTINGS,
+  type AppearanceInput,
+  type Settings,
+  type SettingsInput,
+} from "./schemas";
 
 export function toSettings(row: TableRow<"user_settings">): Settings {
   return {
     displayName: row.display_name,
     signOff: row.sign_off,
     theme: row.theme,
+    palette: row.palette,
     textSize: row.text_size,
     density: row.density,
     reduceMotion: row.reduce_motion,
@@ -25,7 +31,6 @@ export function toSettingsColumns(
     user_id: userId,
     display_name: input.displayName.trim() || null,
     sign_off: input.signOff.trim() || null,
-    theme: input.theme,
     text_size: input.textSize,
     density: input.density,
     reduce_motion: input.reduceMotion,
@@ -61,5 +66,32 @@ export async function upsertSettings(
     .select("*")
     .single();
   if (error) throw new Error(`[settings] save failed: ${error.message}`, { cause: error });
+  return toSettings(data);
+}
+
+/**
+ * Saves only the theme and/or palette. An upsert updates just the columns it
+ * sends, so the rest of the user's settings stay as they are (or take the
+ * defaults on a first save).
+ */
+export async function upsertAppearance(
+  supabase: SupabaseServerClient,
+  userId: string,
+  input: AppearanceInput,
+): Promise<Settings> {
+  const { data, error } = await supabase
+    .from("user_settings")
+    .upsert(
+      {
+        user_id: userId,
+        ...(input.theme && { theme: input.theme }),
+        ...(input.palette && { palette: input.palette }),
+      },
+      { onConflict: "user_id" },
+    )
+    .select("*")
+    .single();
+  if (error)
+    throw new Error(`[settings] appearance save failed: ${error.message}`, { cause: error });
   return toSettings(data);
 }

@@ -17,14 +17,7 @@ import {
   type Settings,
   type SettingsInput,
   type TextSize,
-  type Theme,
 } from "../schemas";
-
-const THEME_OPTIONS = [
-  { value: "system", label: "Match system" },
-  { value: "light", label: "Light" },
-  { value: "dark", label: "Dark" },
-] as const satisfies readonly { value: Theme; label: string }[];
 
 const TEXT_SIZE_OPTIONS = [
   { value: "standard", label: "Standard" },
@@ -40,7 +33,6 @@ function toInput(settings: Settings): SettingsInput {
   return {
     displayName: settings.displayName ?? "",
     signOff: settings.signOff ?? "",
-    theme: settings.theme,
     textSize: settings.textSize,
     density: settings.density,
     reduceMotion: settings.reduceMotion,
@@ -159,17 +151,11 @@ export function SettingsForm({ settings }: { settings: Settings }) {
         <div className="space-y-1">
           <CardTitle>Display</CardTitle>
           <p className="text-ink-muted text-sm">
-            How Weekwrap looks on this device and any other you use with this account.
+            How Weekwrap looks on this device and any other you use with this account. Switch
+            between light and dark with the button at the top of every page.
           </p>
         </div>
 
-        <SegmentedControl
-          legend="Theme"
-          options={THEME_OPTIONS}
-          value={draft.theme}
-          onChange={(theme) => edit({ theme })}
-          disabled={isSaving}
-        />
         <SegmentedControl
           legend="Text size"
           options={TEXT_SIZE_OPTIONS}

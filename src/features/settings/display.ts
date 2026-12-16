@@ -1,4 +1,4 @@
-import type { DisplayPreferences } from "./schemas";
+import { PALETTES, type DisplayPreferences } from "./schemas";
 
 /**
  * Display preferences are saved in the database, and mirrored into a readable
@@ -16,15 +16,16 @@ export const DISPLAY_COOKIE_OPTIONS = {
   maxAge: ONE_YEAR_SECONDS,
 } as const;
 
-/** "dark.large.comfortable.1": theme, text size, density, reduce motion. */
+/** "dark.large.comfortable.1.ocean": theme, text size, density, reduce motion, palette. */
 export function serializeDisplay(prefs: DisplayPreferences): string {
-  return `${prefs.theme}.${prefs.textSize}.${prefs.density}.${prefs.reduceMotion ? 1 : 0}`;
+  return `${prefs.theme}.${prefs.textSize}.${prefs.density}.${prefs.reduceMotion ? 1 : 0}.${prefs.palette}`;
 }
 
 /** The <html> data attributes for these preferences; defaults add none. */
 export function displayAttributes(prefs: DisplayPreferences): Record<string, string | undefined> {
   return {
     theme: prefs.theme === "system" ? undefined : prefs.theme,
+    palette: prefs.palette === "mono" ? undefined : prefs.palette,
     textSize: prefs.textSize === "large" ? "large" : undefined,
     density: prefs.density === "comfortable" ? "comfortable" : undefined,
     motion: prefs.reduceMotion ? "reduce" : undefined,
@@ -44,4 +45,4 @@ export function applyDisplay(prefs: DisplayPreferences): void {
  * Runs in <head> before the body paints. Only ever writes the known values
  * below, whatever the cookie holds.
  */
-export const DISPLAY_SCRIPT = `(function(){try{var m=document.cookie.match(/(?:^|; )${DISPLAY_COOKIE}=([^;]*)/);if(!m)return;var v=decodeURIComponent(m[1]).split(".");var d=document.documentElement.dataset;if(v[0]==="light"||v[0]==="dark")d.theme=v[0];if(v[1]==="large")d.textSize="large";if(v[2]==="comfortable")d.density="comfortable";if(v[3]==="1")d.motion="reduce";}catch(e){}})();`;
+export const DISPLAY_SCRIPT = `(function(){try{var m=document.cookie.match(/(?:^|; )${DISPLAY_COOKIE}=([^;]*)/);if(!m)return;var v=decodeURIComponent(m[1]).split(".");var d=document.documentElement.dataset;if(v[0]==="light"||v[0]==="dark")d.theme=v[0];if(v[1]==="large")d.textSize="large";if(v[2]==="comfortable")d.density="comfortable";if(v[3]==="1")d.motion="reduce";if(${JSON.stringify(PALETTES.filter((p) => p !== "mono"))}.indexOf(v[4])>-1)d.palette=v[4];}catch(e){}})();`;

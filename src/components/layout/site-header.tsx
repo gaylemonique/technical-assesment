@@ -12,6 +12,7 @@ import {
   MARK_VIEWBOX,
 } from "@/components/brand/mark";
 import { WELCOME_HREF } from "@/features/onboarding/welcome";
+import { ThemeToggle } from "@/features/settings/components/theme-toggle";
 import { cn } from "@/lib/utils";
 
 import { ActiveNav } from "./active-nav";
@@ -32,8 +33,11 @@ export function SiteHeader() {
             <WeekwrapMark />
             Weekwrap
           </Link>
-          {/* Phones: Settings sits beside the logo, so the nav row keeps all four links. */}
-          <SettingsLink className="sm:hidden" />
+          {/* Phones: theme and Settings sit beside the logo, so the nav row keeps all four links. */}
+          <div className="flex items-center gap-2 sm:hidden">
+            <ThemeToggle />
+            <SettingsLink />
+          </div>
         </div>
         <div className="flex items-center gap-2">
           <nav aria-label="Main" className="min-w-0 flex-1 sm:flex-none">
@@ -42,7 +46,10 @@ export function SiteHeader() {
               <ActiveNav />
             </Suspense>
           </nav>
-          <SettingsLink className="hidden sm:inline-flex" />
+          <div className="hidden items-center gap-2 sm:flex">
+            <ThemeToggle />
+            <SettingsLink />
+          </div>
         </div>
       </div>
     </header>

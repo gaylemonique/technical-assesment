@@ -448,6 +448,44 @@ html[data-theme="light"] {
 html[data-theme="dark"] {
   color-scheme: dark;
 }
+/*
+ * Colour palettes from Settings (data-palette, same script as above). Each
+ * swaps only the accent: buttons, the active nav pill, selected options and
+ * focus rings. Light accents carry white text and dark accents near-black
+ * text at 4.5:1 or more, on the page, on surfaces and on --accent-soft.
+ * Without data-palette ("mono"), --accent stays the ink from :root.
+ */
+html[data-palette="ocean"] {
+  --accent: light-dark(#1d4ed8, #7aa7ff);
+  --accent-hover: light-dark(#1e40af, #a3c2ff);
+  --accent-soft: light-dark(#e6edfd, #1c2740);
+}
+html[data-palette="teal"] {
+  --accent: light-dark(#0f766e, #4fd1c5);
+  --accent-hover: light-dark(#115e59, #81e0d6);
+  --accent-soft: light-dark(#e0f2ef, #13302d);
+}
+html[data-palette="forest"] {
+  --accent: light-dark(#166534, #5fd38a);
+  --accent-hover: light-dark(#14532d, #86e0a7);
+  --accent-soft: light-dark(#e6f4ea, #16301f);
+}
+html[data-palette="plum"] {
+  --accent: light-dark(#7e22ce, #c49bff);
+  --accent-hover: light-dark(#6b21a8, #d8bdff);
+  --accent-soft: light-dark(#f1e6fb, #2c1d40);
+}
+html[data-palette="pink"] {
+  --accent: light-dark(#be185d, #f9a8d4);
+  --accent-hover: light-dark(#9d174d, #fbcfe8);
+  --accent-soft: light-dark(#fce7f3, #3b1a2c);
+}
+html[data-palette="ember"] {
+  --accent: light-dark(#a63d12, #ff9a5c);
+  --accent-hover: light-dark(#7c2d12, #ffb88a);
+  --accent-soft: light-dark(#fbeee5, #3a2416);
+}
+
 html[data-text-size="large"] {
   font-size: 112.5%;
 }
