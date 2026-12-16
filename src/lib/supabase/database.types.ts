@@ -1,130 +1,75 @@
-// Types for the `public` schema, matching supabase/migrations.
-// Regenerate after schema changes (see AGENTS.md → Database).
+// Generated from the live schema (Supabase MCP `generate_typescript_types`).
+// Regenerate after every migration; keep the helper aliases at the bottom.
 
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
 export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "17.1";
+  };
   public: {
     Tables: {
       clients: {
         Row: {
-          id: string;
-          user_id: string;
-          name: string;
           contact_name: string | null;
-          tone: Database["public"]["Enums"]["report_tone"];
-          style_notes: string | null;
           created_at: string;
-          updated_at: string;
-        };
-        Insert: {
-          id?: string;
-          user_id?: string;
+          id: string;
           name: string;
+          style_notes: string | null;
+          tone: Database["public"]["Enums"]["report_tone"];
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
           contact_name?: string | null;
-          tone?: Database["public"]["Enums"]["report_tone"];
-          style_notes?: string | null;
           created_at?: string;
+          id?: string;
+          name: string;
+          style_notes?: string | null;
+          tone?: Database["public"]["Enums"]["report_tone"];
           updated_at?: string;
+          user_id?: string;
         };
         Update: {
-          id?: string;
-          user_id?: string;
-          name?: string;
           contact_name?: string | null;
-          tone?: Database["public"]["Enums"]["report_tone"];
-          style_notes?: string | null;
           created_at?: string;
+          id?: string;
+          name?: string;
+          style_notes?: string | null;
+          tone?: Database["public"]["Enums"]["report_tone"];
           updated_at?: string;
+          user_id?: string;
         };
         Relationships: [];
       };
-      reports: {
-        Row: {
-          id: string;
-          user_id: string;
-          client_id: string;
-          week_start: string;
-          raw_notes: string;
-          tone: Database["public"]["Enums"]["report_tone"];
-          generated_content: Json;
-          final_content: Json;
-          model: string;
-          generation_ms: number;
-          input_tokens: number;
-          output_tokens: number;
-          copied_at: string | null;
-          created_at: string;
-          updated_at: string;
-        };
-        Insert: {
-          id?: string;
-          user_id?: string;
-          client_id: string;
-          week_start: string;
-          raw_notes: string;
-          tone: Database["public"]["Enums"]["report_tone"];
-          generated_content: Json;
-          final_content: Json;
-          model: string;
-          generation_ms: number;
-          input_tokens?: number;
-          output_tokens?: number;
-          copied_at?: string | null;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Update: {
-          id?: string;
-          user_id?: string;
-          client_id?: string;
-          week_start?: string;
-          raw_notes?: string;
-          tone?: Database["public"]["Enums"]["report_tone"];
-          generated_content?: Json;
-          final_content?: Json;
-          model?: string;
-          generation_ms?: number;
-          input_tokens?: number;
-          output_tokens?: number;
-          copied_at?: string | null;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "reports_client_id_fkey";
-            columns: ["client_id"];
-            isOneToOne: false;
-            referencedRelation: "clients";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
       report_events: {
         Row: {
-          id: number;
-          user_id: string;
-          report_id: string;
-          type: Database["public"]["Enums"]["report_event_type"];
-          metadata: Json;
           created_at: string;
-        };
-        Insert: {
-          id?: never;
-          user_id?: string;
+          id: number;
+          metadata: NonNullable<Json>;
           report_id: string;
           type: Database["public"]["Enums"]["report_event_type"];
-          metadata?: Json;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
           created_at?: string;
+          id?: never;
+          metadata?: NonNullable<Json>;
+          report_id: string;
+          type: Database["public"]["Enums"]["report_event_type"];
+          user_id?: string;
         };
         Update: {
+          created_at?: string;
           id?: never;
-          user_id?: string;
+          metadata?: NonNullable<Json>;
           report_id?: string;
           type?: Database["public"]["Enums"]["report_event_type"];
-          metadata?: Json;
-          created_at?: string;
+          user_id?: string;
         };
         Relationships: [
           {
@@ -136,16 +81,89 @@ export type Database = {
           },
         ];
       };
+      reports: {
+        Row: {
+          client_id: string;
+          copied_at: string | null;
+          created_at: string;
+          final_content: NonNullable<Json>;
+          generated_content: NonNullable<Json>;
+          generation_ms: number;
+          id: string;
+          input_tokens: number;
+          model: string;
+          output_tokens: number;
+          raw_notes: string;
+          tone: Database["public"]["Enums"]["report_tone"];
+          updated_at: string;
+          user_id: string;
+          week_start: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          client_id: string;
+          copied_at?: string | null;
+          created_at?: string;
+          final_content: NonNullable<Json>;
+          generated_content: NonNullable<Json>;
+          generation_ms: number;
+          id?: string;
+          input_tokens?: number;
+          model: string;
+          output_tokens?: number;
+          raw_notes: string;
+          tone: Database["public"]["Enums"]["report_tone"];
+          updated_at?: string;
+          user_id?: string;
+          week_start: string;
+        };
+        Update: {
+          client_id?: string;
+          copied_at?: string | null;
+          created_at?: string;
+          final_content?: NonNullable<Json>;
+          generated_content?: NonNullable<Json>;
+          generation_ms?: number;
+          id?: string;
+          input_tokens?: number;
+          model?: string;
+          output_tokens?: number;
+          raw_notes?: string;
+          tone?: Database["public"]["Enums"]["report_tone"];
+          updated_at?: string;
+          user_id?: string;
+          week_start?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "reports_client_id_fkey";
+            columns: ["client_id"];
+            isOneToOne: false;
+            referencedRelation: "clients";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
-    Views: Record<never, never>;
-    Functions: Record<never, never>;
+    Views: {
+      [_ in never]: never;
+    };
+    Functions: {
+      [_ in never]: never;
+    };
     Enums: {
-      report_tone: "formal" | "friendly" | "concise";
       report_event_type: "generated" | "regenerated" | "edited" | "copied";
+      report_tone: "formal" | "friendly" | "concise";
     };
-    CompositeTypes: Record<never, never>;
+    CompositeTypes: {
+      [_ in never]: never;
+    };
   };
 };
+
+// ---------------------------------------------------------------------------
+// Project helper aliases (not generated)
+// ---------------------------------------------------------------------------
 
 type PublicSchema = Database["public"];
 export type TableRow<T extends keyof PublicSchema["Tables"]> = PublicSchema["Tables"][T]["Row"];
