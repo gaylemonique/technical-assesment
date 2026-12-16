@@ -4,9 +4,9 @@ import { useEffect, useState } from "react";
 
 /** The kinds of report Weekwrap writes, typed out one after another. */
 export const HEADLINE_PHRASES = [
-  "Friday report",
-  "end-of-day update",
-  "client recap",
+  "EOW report",
+  "EOD update",
+  "Friday client report",
   "weekly wrap-up",
 ] as const;
 
@@ -72,7 +72,7 @@ export function RotatingHeadline({ id, className }: { id?: string; className?: s
 
   return (
     <h1 id={id} className={className}>
-      <span className="sr-only">Your client reports, written in a minute.</span>
+      <span className="sr-only">Your EOW and EOD reports, written in a minute.</span>
       <span aria-hidden>
         Your <span className="whitespace-nowrap">{shown}</span>
         {animate && <span className="type-caret" />},
