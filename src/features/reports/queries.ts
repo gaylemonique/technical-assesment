@@ -1,32 +1,47 @@
 import "server-only";
 
+import { z } from "zod";
+
 import type { SupabaseServerClient } from "@/lib/supabase/server";
 
+import {
+  countReportEvents,
+  findReportById,
+  findReportStatsRows,
+  findReportSummaries,
+} from "./repository";
 import type { Report, ReportSummary, UsageStats } from "./schemas";
+import { computeUsageStats } from "./stats";
 
 /**
  * Read-side functions for Server Components. Row-level security scopes every
  * query to the signed-in user.
- *
- * CONTRACT STUBS: implemented by the backend workstream.
  */
+
+const DEFAULT_LIST_LIMIT = 50;
 
 /** Most recent first. */
 export async function listReports(
-  _supabase: SupabaseServerClient,
-  _options?: { limit?: number },
+  supabase: SupabaseServerClient,
+  options: { limit?: number } = {},
 ): Promise<ReportSummary[]> {
-  throw new Error("Not implemented: listReports");
+  return findReportSummaries(supabase, options.limit ?? DEFAULT_LIST_LIMIT);
 }
 
 /** Null when it doesn't exist or isn't the user's. */
 export async function getReport(
-  _supabase: SupabaseServerClient,
-  _reportId: string,
+  supabase: SupabaseServerClient,
+  reportId: string,
 ): Promise<Report | null> {
-  throw new Error("Not implemented: getReport");
+  // Route params are untrusted; a malformed id would otherwise be a Postgres error.
+  if (!z.uuid().safeParse(reportId).success) return null;
+  return findReportById(supabase, reportId);
 }
 
-export async function getUsageStats(_supabase: SupabaseServerClient): Promise<UsageStats> {
-  throw new Error("Not implemented: getUsageStats");
+export async function getUsageStats(supabase: SupabaseServerClient): Promise<UsageStats> {
+  const [{ rows, total }, regenerations] = await Promise.all([
+    findReportStatsRows(supabase),
+    countReportEvents(supabase, "regenerated"),
+  ]);
+  return computeUsageStats(rows, { reportsGenerated: total, regenerations });
 }
