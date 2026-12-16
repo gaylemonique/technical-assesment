@@ -13,6 +13,7 @@ import * as repo from "./repository";
 import {
   deleteReport,
   generateReport,
+  getWeekDailiesNotes,
   markReportCopied,
   regenerateReport,
   suggestStyleNotes,
@@ -435,5 +436,38 @@ describe("suggestStyleNotes", () => {
       code: "NOT_FOUND",
     });
     expect(learnStyle).not.toHaveBeenCalled();
+  });
+});
+
+describe("getWeekDailiesNotes", () => {
+  it("reads the week (from any day in it) for the same client and project", async () => {
+    vi.mocked(repo.findWeekDailies).mockResolvedValue([
+      { reportDate: "2026-12-15", content: makeContent({ accomplishments: ["Shipped it"] }) },
+    ]);
+
+    const result = await getWeekDailiesNotes(supabase, {
+      clientId: client.id,
+      projectId: project.id,
+      weekStart: "2026-12-17",
+    });
+
+    expect(repo.findWeekDailies).toHaveBeenCalledWith(supabase, {
+      clientId: client.id,
+      projectId: project.id,
+      weekStart: "2026-12-14",
+    });
+    expect(result.days).toBe(1);
+    expect(result.notes).toContain("- Shipped it");
+  });
+
+  it("returns no days when the week has none", async () => {
+    vi.mocked(repo.findWeekDailies).mockResolvedValue([]);
+    await expect(
+      getWeekDailiesNotes(supabase, {
+        clientId: client.id,
+        projectId: null,
+        weekStart: "2026-12-14",
+      }),
+    ).resolves.toEqual({ days: 0, notes: "" });
   });
 });

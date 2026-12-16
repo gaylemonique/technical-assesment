@@ -26,7 +26,9 @@ For how the code is organized and the rules for changing it, see [AGENTS.md](AGE
   "Q1 newsletter"). Each project keeps its own history, so commitments carry over
   per project, and the AI gets the project's description as context.
 - **Daily or weekly.** End-of-day updates step through workdays and check the
-  previous day; weekly reports check the previous week.
+  previous day; weekly reports check the previous week. A weekly can start from
+  that week's dailies ("Fill from this week's dailies"), so Friday's report writes
+  itself from what you already sent.
 - **Learn from edits.** Weekwrap compares its drafts with what you actually sent and
   suggests style notes for the client ("Lead with hours", "No exclamation marks").
   You choose which to keep.
@@ -34,15 +36,15 @@ For how the code is organized and the rules for changing it, see [AGENTS.md](AGE
 
 ## What's in the app
 
-| Page           | What you do there                                                                                                                                                                                      |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Welcome**    | Opens at the start of each visit (the logo brings it back). Start a report, or try it with sample notes.                                                                                               |
-| **New report** | Choose weekly or daily, pick a client and optionally a project (or create either inline), step through weeks or workdays, paste notes, choose a tone, generate.                                        |
-| **Report**     | Edit the draft beside a live preview; review last time's commitments; copy as an email or a Slack message; regenerate in another tone; see the original notes.                                         |
-| **History**    | Every report, newest first, with its client, project and period.                                                                                                                                       |
-| **Clients**    | Each client's contact, usual report (daily or weekly), default tone and style notes; its projects (add, edit, archive, delete); and "Learn from edits".                                                |
-| **Insights**   | Usage numbers that answer "is this actually saving time?"                                                                                                                                              |
-| **Settings**   | Your name and sign-off for copied messages, a colour palette, text size, spacing and reduced motion. The header's sun/moon button switches light and dark; theme and palette save as soon as you pick. |
+| Page           | What you do there                                                                                                                                                                                           |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Welcome**    | Opens at the start of each visit (the logo brings it back). Start a report, or try it with sample notes.                                                                                                    |
+| **New report** | Choose weekly or daily, pick a client and optionally a project (or create either inline), step through weeks or workdays, paste notes (or fill a weekly from that week's dailies), choose a tone, generate. |
+| **Report**     | Edit the draft beside a live preview; review last time's commitments; copy as an email or a Slack message; regenerate in another tone; see the original notes.                                              |
+| **History**    | Every report, newest first, with its client, project and period.                                                                                                                                            |
+| **Clients**    | Each client's contact, usual report (daily or weekly), default tone and style notes; its projects (add, edit, archive, delete); and "Learn from edits".                                                     |
+| **Insights**   | Usage numbers that answer "is this actually saving time?"                                                                                                                                                   |
+| **Settings**   | Your name and sign-off for copied messages, a colour palette, text size, spacing and reduced motion. The header's sun/moon button switches light and dark; theme and palette save as soon as you pick.      |
 
 ### First run
 

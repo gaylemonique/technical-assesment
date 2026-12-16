@@ -16,7 +16,10 @@ import {
 import { SAMPLE_NOTES } from "../sample-notes";
 import { NewReportForm } from "./new-report-form";
 
-const reportActions = vi.hoisted(() => ({ generateReportAction: vi.fn() }));
+const reportActions = vi.hoisted(() => ({
+  generateReportAction: vi.fn(),
+  getWeekDailiesNotesAction: vi.fn(),
+}));
 const clientActions = vi.hoisted(() => ({
   createClientAction: vi.fn(),
   updateClientAction: vi.fn(),
@@ -308,5 +311,51 @@ describe("NewReportForm", () => {
       await screen.findByText("This client already has a project with that title."),
     ).toBeInTheDocument();
     expect(reportActions.generateReportAction).not.toHaveBeenCalled();
+  });
+
+  it("fills a weekly's notes from that week's dailies for the picked project", async () => {
+    const user = userEvent.setup();
+    reportActions.getWeekDailiesNotesAction.mockResolvedValue({
+      ok: true,
+      data: { days: 2, notes: "Mon, Dec 14, 2026\nDone:\n- Homepage design" },
+    });
+    render(<NewReportForm clients={clients} projects={projects} />);
+
+    await user.selectOptions(screen.getByLabelText("Project"), "Website redesign");
+    await user.type(screen.getByLabelText("This week's notes"), "fri - invoices");
+    await user.click(screen.getByRole("button", { name: "Fill from this week's dailies" }));
+
+    expect(reportActions.getWeekDailiesNotesAction).toHaveBeenCalledWith({
+      clientId: clients[0].id,
+      projectId: projects[0].id,
+      weekStart: mondayOf(new Date()),
+    });
+    expect(screen.getByLabelText("This week's notes")).toHaveValue(
+      "fri - invoices\n\nMon, Dec 14, 2026\nDone:\n- Homepage design",
+    );
+    expect(await screen.findByText(/Added 2 daily updates/)).toBeInTheDocument();
+  });
+
+  it("says so when the week has no dailies, leaving the notes alone", async () => {
+    const user = userEvent.setup();
+    reportActions.getWeekDailiesNotesAction.mockResolvedValue({
+      ok: true,
+      data: { days: 0, notes: "" },
+    });
+    render(<NewReportForm clients={clients} />);
+
+    await user.click(screen.getByRole("button", { name: "Fill from this week's dailies" }));
+
+    expect(await screen.findByText(/No daily updates for/)).toBeInTheDocument();
+    expect(screen.getByLabelText("This week's notes")).toHaveValue("");
+  });
+
+  it("only offers the dailies on a weekly report", async () => {
+    const user = userEvent.setup();
+    render(<NewReportForm clients={clients} />);
+    await user.click(screen.getByRole("radio", { name: "Daily" }));
+    expect(
+      screen.queryByRole("button", { name: "Fill from this week's dailies" }),
+    ).not.toBeInTheDocument();
   });
 });

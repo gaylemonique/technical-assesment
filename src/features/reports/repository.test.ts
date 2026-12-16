@@ -1,7 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+import type { SupabaseServerClient } from "@/lib/supabase/server";
 
 import { makeContent } from "./fixtures.test-utils";
-import { toReport } from "./repository";
+import { findWeekDailies, toReport } from "./repository";
+
+vi.mock("server-only", () => ({}));
 
 const baseRow = {
   id: "11111111-1111-4111-8111-111111111111",
@@ -59,5 +63,40 @@ describe("toReport", () => {
 
   it("rejects malformed content instead of passing it to the UI", () => {
     expect(() => toReport({ ...baseRow, final_content: { subject: "" } })).toThrow();
+  });
+});
+
+describe("findWeekDailies", () => {
+  function fakeSupabase(rows: unknown[]) {
+    const builder: Record<string, unknown> = {};
+    for (const method of ["select", "eq", "is", "order"]) {
+      builder[method] = vi.fn(() => builder);
+    }
+    builder.then = (resolve: (value: unknown) => unknown) => resolve({ data: rows, error: null });
+    return { client: { from: vi.fn(() => builder) } as unknown as SupabaseServerClient, builder };
+  }
+
+  it("reads one week's dailies for the project and skips malformed content", async () => {
+    const { client, builder } = fakeSupabase([
+      { report_date: "2026-12-15", final_content: makeContent() },
+      { report_date: "2026-12-16", final_content: { subject: "" } },
+    ]);
+
+    const dailies = await findWeekDailies(client, {
+      clientId: "c1",
+      projectId: "p1",
+      weekStart: "2026-12-14",
+    });
+
+    expect(builder.eq).toHaveBeenCalledWith("kind", "daily");
+    expect(builder.eq).toHaveBeenCalledWith("week_start", "2026-12-14");
+    expect(builder.eq).toHaveBeenCalledWith("project_id", "p1");
+    expect(dailies).toEqual([{ reportDate: "2026-12-15", content: makeContent() }]);
+  });
+
+  it("keeps a general weekly to the client's dailies without a project", async () => {
+    const { client, builder } = fakeSupabase([]);
+    await findWeekDailies(client, { clientId: "c1", projectId: null, weekStart: "2026-12-14" });
+    expect(builder.is).toHaveBeenCalledWith("project_id", null);
   });
 });

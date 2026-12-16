@@ -15,8 +15,8 @@ import { PROJECT_TITLE_MAX, type Project } from "@/features/projects/schemas";
 import type { ActionError } from "@/lib/action-result";
 import { cn } from "@/lib/utils";
 
-import { generateReportAction } from "../actions";
-import { latestWorkday, mondayOf } from "../dates";
+import { generateReportAction, getWeekDailiesNotesAction } from "../actions";
+import { formatWeekRange, latestWorkday, mondayOf } from "../dates";
 import { KIND_OPTIONS } from "../kinds";
 import { SAMPLE_NOTES } from "../sample-notes";
 import {
@@ -26,6 +26,7 @@ import {
   type ReportTone,
 } from "../schemas";
 import { TONE_OPTIONS } from "../tones";
+import { appendNotes } from "../week-dailies";
 import { DayStepper } from "./day-stepper";
 import { WeekStepper } from "./week-stepper";
 
@@ -79,6 +80,8 @@ export function NewReportForm({
   const [notesTouched, setNotesTouched] = useState(false);
   const [error, setError] = useState<ActionError | null>(null);
   const [isPending, startTransition] = useTransition();
+  const [dailiesStatus, setDailiesStatus] = useState("");
+  const [isLoadingDailies, startLoadingDailies] = useTransition();
 
   const needsClient = allClients.length === 0;
   // On first run the project is a plain optional title; otherwise the select decides.
@@ -133,6 +136,7 @@ export function NewReportForm({
     // Projects belong to one client, so a new client starts with none picked.
     setProjectId("");
     setProjectTitleError(null);
+    setDailiesStatus("");
     const client = allClients.find((item) => item.id === nextId);
     if (client) {
       setTone(client.tone);
@@ -206,6 +210,34 @@ export function NewReportForm({
       router.push(`/reports/${result.data.id}`);
       setRawNotes("");
       setNotesTouched(false);
+    });
+  }
+
+  // A weekly for an existing client and project can start from that week's dailies.
+  const canUseDailies = kind === "weekly" && !needsClient && projectId !== NEW_PROJECT;
+
+  function fillFromDailies() {
+    setDailiesStatus("");
+    startLoadingDailies(async () => {
+      const result = await getWeekDailiesNotesAction({
+        clientId,
+        projectId: values.projectId,
+        weekStart,
+      });
+      if (!result.ok) {
+        setDailiesStatus(`Couldn't load the dailies. ${result.error.message}`);
+        return;
+      }
+      const { days, notes } = result.data;
+      if (days === 0) {
+        setDailiesStatus(`No daily updates for ${formatWeekRange(weekStart)} yet.`);
+        return;
+      }
+      setRawNotes((current) => appendNotes(current, notes));
+      setNotesTouched(true);
+      setDailiesStatus(
+        `Added ${days} daily ${days === 1 ? "update" : "updates"}. Edit them freely before generating.`,
+      );
     });
   }
 
@@ -284,7 +316,10 @@ export function NewReportForm({
             labelId={ids.week}
             hintId={ids.weekHint}
             weekStart={weekStart}
-            onChange={setWeekStart}
+            onChange={(next) => {
+              setWeekStart(next);
+              setDailiesStatus("");
+            }}
             disabled={isPending}
           />
         )}
@@ -300,6 +335,7 @@ export function NewReportForm({
               onChange={(event) => {
                 setProjectId(event.target.value);
                 setProjectTitleError(null);
+                setDailiesStatus("");
               }}
               aria-describedby={ids.projectHint}
               disabled={isPending}
@@ -343,18 +379,34 @@ export function NewReportForm({
           <Label htmlFor={ids.notes}>
             {kind === "daily" ? "Today's notes" : "This week's notes"}
           </Label>
-          <button
-            type="button"
-            onClick={() => {
-              setRawNotes(SAMPLE_NOTES);
-              setNotesTouched(true);
-            }}
-            disabled={isPending}
-            className="focus-ring hit-area text-ink decoration-ink/30 hover:decoration-ink shrink-0 rounded-sm text-sm font-medium whitespace-nowrap underline underline-offset-2 disabled:opacity-50"
-          >
-            Paste sample notes
-          </button>
+          <div className="flex shrink-0 flex-wrap justify-end gap-x-4 gap-y-1">
+            {canUseDailies && (
+              <button
+                type="button"
+                onClick={fillFromDailies}
+                disabled={isPending || isLoadingDailies}
+                aria-busy={isLoadingDailies}
+                className="focus-ring hit-area text-ink decoration-ink/30 hover:decoration-ink rounded-sm text-sm font-medium whitespace-nowrap underline underline-offset-2 disabled:opacity-50"
+              >
+                {isLoadingDailies ? "Loading dailies…" : "Fill from this week's dailies"}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                setRawNotes(SAMPLE_NOTES);
+                setNotesTouched(true);
+              }}
+              disabled={isPending}
+              className="focus-ring hit-area text-ink decoration-ink/30 hover:decoration-ink rounded-sm text-sm font-medium whitespace-nowrap underline underline-offset-2 disabled:opacity-50"
+            >
+              Paste sample notes
+            </button>
+          </div>
         </div>
+        <p role="status" aria-live="polite" className="text-ink-muted text-sm empty:hidden">
+          {dailiesStatus}
+        </p>
         <Textarea
           id={ids.notes}
           value={rawNotes}

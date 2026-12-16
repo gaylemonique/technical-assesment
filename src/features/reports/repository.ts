@@ -166,6 +166,32 @@ export async function findPreviousReport(
     : null;
 }
 
+/**
+ * One week's daily updates for a client, about the same project (or none),
+ * oldest first. Malformed content is skipped rather than failing the list.
+ */
+export async function findWeekDailies(
+  supabase: SupabaseServerClient,
+  week: { clientId: string; projectId: string | null; weekStart: string },
+): Promise<{ reportDate: string; content: ReportContent }[]> {
+  let query = supabase
+    .from("reports")
+    .select("report_date, final_content")
+    .eq("client_id", week.clientId)
+    .eq("kind", "daily")
+    .eq("week_start", week.weekStart);
+  query = week.projectId ? query.eq("project_id", week.projectId) : query.is("project_id", null);
+
+  const { data, error } = await query
+    .order("report_date", { ascending: true })
+    .order("created_at", { ascending: true });
+  if (error) throw dbError("week dailies", error);
+  return data.flatMap((row) => {
+    const content = reportContentSchema.safeParse(row.final_content);
+    return content.success ? [{ reportDate: row.report_date, content: content.data }] : [];
+  });
+}
+
 export type ReportVersions = {
   weekStart: string;
   generatedContent: ReportContent;
