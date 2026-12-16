@@ -2,7 +2,13 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { SupabaseServerClient } from "@/lib/supabase/server";
 
-import { findSettings, toSettings, toSettingsColumns, upsertSettings } from "./repository";
+import {
+  findSettings,
+  toSettings,
+  toSettingsColumns,
+  upsertSettings,
+  upsertAppearance,
+} from "./repository";
 import { DEFAULT_SETTINGS } from "./schemas";
 
 vi.mock("server-only", () => ({}));
@@ -23,6 +29,7 @@ const row = {
   display_name: "Sam Rivera",
   sign_off: "Thanks",
   theme: "dark" as const,
+  palette: "ocean" as const,
   text_size: "large" as const,
   density: "comfortable" as const,
   reduce_motion: true,
@@ -36,6 +43,7 @@ describe("settings mapping", () => {
       displayName: "Sam Rivera",
       signOff: "Thanks",
       theme: "dark",
+      palette: "ocean",
       textSize: "large",
       density: "comfortable",
       reduceMotion: true,
@@ -46,12 +54,22 @@ describe("settings mapping", () => {
     const columns = toSettingsColumns(userId, {
       displayName: "  ",
       signOff: "",
-      theme: "system",
       textSize: "standard",
       density: "compact",
       reduceMotion: false,
     });
     expect(columns).toMatchObject({ user_id: userId, display_name: null, sign_off: null });
+  });
+
+  it("leaves the theme out of a settings-form save, so the header toggle keeps it", () => {
+    const columns = toSettingsColumns(userId, {
+      displayName: "Sam",
+      signOff: "Thanks",
+      textSize: "standard",
+      density: "compact",
+      reduceMotion: false,
+    });
+    expect(columns).not.toHaveProperty("theme");
   });
 });
 
@@ -83,7 +101,6 @@ describe("upsertSettings", () => {
     const saved = await upsertSettings(client, userId, {
       displayName: "Sam Rivera",
       signOff: "Thanks",
-      theme: "dark",
       textSize: "large",
       density: "comfortable",
       reduceMotion: true,
@@ -92,5 +109,33 @@ describe("upsertSettings", () => {
       onConflict: "user_id",
     });
     expect(saved.displayName).toBe("Sam Rivera");
+  });
+});
+
+describe("upsertAppearance", () => {
+  it("saves only the theme when the toggle changes it", async () => {
+    const { client, builder } = fakeSupabase({ data: row, error: null });
+    const saved = await upsertAppearance(client, userId, { theme: "dark" });
+    expect(builder.upsert).toHaveBeenCalledWith(
+      { user_id: userId, theme: "dark" },
+      { onConflict: "user_id" },
+    );
+    expect(saved.theme).toBe("dark");
+  });
+
+  it("saves only the palette when the picker changes it", async () => {
+    const { client, builder } = fakeSupabase({ data: row, error: null });
+    await upsertAppearance(client, userId, { palette: "ocean" });
+    expect(builder.upsert).toHaveBeenCalledWith(
+      { user_id: userId, palette: "ocean" },
+      { onConflict: "user_id" },
+    );
+  });
+
+  it("throws when the save fails", async () => {
+    const { client } = fakeSupabase({ data: null, error: { code: "42501", message: "denied" } });
+    await expect(upsertAppearance(client, userId, { theme: "light" })).rejects.toThrow(
+      /appearance save failed/,
+    );
   });
 });

@@ -161,6 +161,7 @@ export type Database = {
           created_at: string;
           density: Database["public"]["Enums"]["density"];
           display_name: string | null;
+          palette: Database["public"]["Enums"]["app_palette"];
           reduce_motion: boolean;
           sign_off: string | null;
           text_size: Database["public"]["Enums"]["text_size"];
@@ -173,6 +174,7 @@ export type Database = {
           created_at?: string;
           density?: Database["public"]["Enums"]["density"];
           display_name?: string | null;
+          palette?: Database["public"]["Enums"]["app_palette"];
           reduce_motion?: boolean;
           sign_off?: string | null;
           text_size?: Database["public"]["Enums"]["text_size"];
@@ -184,6 +186,7 @@ export type Database = {
           created_at?: string;
           density?: Database["public"]["Enums"]["density"];
           display_name?: string | null;
+          palette?: Database["public"]["Enums"]["app_palette"];
           reduce_motion?: boolean;
           sign_off?: string | null;
           text_size?: Database["public"]["Enums"]["text_size"];
@@ -201,6 +204,7 @@ export type Database = {
       [_ in never]: never;
     };
     Enums: {
+      app_palette: "mono" | "ocean" | "teal" | "forest" | "plum" | "pink" | "ember";
       app_theme: "system" | "light" | "dark";
       density: "compact" | "comfortable";
       report_event_type: "generated" | "regenerated" | "edited" | "copied";

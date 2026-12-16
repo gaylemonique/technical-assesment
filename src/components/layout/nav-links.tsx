@@ -87,7 +87,7 @@ export function NavLinks({ pathname }: { pathname: string | null }) {
       <span
         ref={indicatorRef}
         aria-hidden
-        className="nav-indicator bg-ink absolute top-0.5 bottom-0.5 left-0 rounded-full opacity-0 transition-[transform,width,opacity] duration-[420ms] ease-[var(--ease-soft)] sm:top-1 sm:bottom-1"
+        className="nav-indicator bg-accent absolute top-0.5 bottom-0.5 left-0 rounded-full opacity-0 transition-[transform,width,opacity] duration-[420ms] ease-[var(--ease-soft)] sm:top-1 sm:bottom-1"
       />
       {NAV_ITEMS.map((item) => {
         const shown = item.href === shownHref;
