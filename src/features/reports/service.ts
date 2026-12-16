@@ -23,7 +23,10 @@ import type {
   Report,
   StyleSuggestionsResult,
   UpdateReportContentInput,
+  WeekDailiesInput,
+  WeekDailiesNotes,
 } from "./schemas";
+import { dailiesToNotes } from "./week-dailies";
 
 /**
  * Report use cases. Callers (server actions) have already validated input and
@@ -308,4 +311,18 @@ export async function suggestStyleNotes(
     ),
     editedReports: edits.length,
   };
+}
+
+/**
+ * A week's daily updates as notes for the weekly report. Reads what was
+ * sent (final content), so edits made to a daily carry into the week.
+ */
+export async function getWeekDailiesNotes(
+  supabase: SupabaseServerClient,
+  input: WeekDailiesInput,
+): Promise<WeekDailiesNotes> {
+  // Any day of the week finds the week, as for a weekly report itself.
+  const { weekStart } = reportPeriod("weekly", input.weekStart);
+  const dailies = await repo.findWeekDailies(supabase, { ...input, weekStart });
+  return { days: dailies.length, notes: dailiesToNotes(dailies) };
 }

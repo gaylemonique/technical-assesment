@@ -70,6 +70,17 @@ export const styleSuggestionsSchema = z.object({
 
 export const suggestStyleNotesInputSchema = z.object({ clientId: z.uuid() });
 
+/** Which week's dailies to turn into notes for a weekly report. */
+export const weekDailiesInputSchema = z.object({
+  clientId: z.uuid(),
+  projectId: z.uuid().nullable(),
+  weekStart: z.iso.date(),
+});
+export type WeekDailiesInput = z.infer<typeof weekDailiesInputSchema>;
+
+/** The week's dailies as notes; `days` is 0 when there are none yet. */
+export type WeekDailiesNotes = { days: number; notes: string };
+
 export type StyleSuggestionsResult = {
   suggestions: StyleSuggestion[];
   /** How many edited reports the suggestions were drawn from. */

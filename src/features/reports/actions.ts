@@ -13,8 +13,10 @@ import {
   regenerateReportInputSchema,
   suggestStyleNotesInputSchema,
   updateReportContentInputSchema,
+  weekDailiesInputSchema,
   type Report,
   type StyleSuggestionsResult,
+  type WeekDailiesNotes,
 } from "./schemas";
 import * as reports from "./service";
 
@@ -87,6 +89,20 @@ export async function deleteReportAction(reportId: unknown): Promise<ActionResul
     revalidatePath("/reports");
     revalidatePath("/insights");
     return ok(undefined);
+  } catch (error) {
+    return toActionError(error);
+  }
+}
+
+/** Read-only: fills the weekly report's notes from that week's dailies. */
+export async function getWeekDailiesNotesAction(
+  input: unknown,
+): Promise<ActionResult<WeekDailiesNotes>> {
+  try {
+    const data = weekDailiesInputSchema.parse(input);
+    const supabase = await createSupabaseServerClient();
+    await requireUserId(supabase);
+    return ok(await reports.getWeekDailiesNotes(supabase, data));
   } catch (error) {
     return toActionError(error);
   }
