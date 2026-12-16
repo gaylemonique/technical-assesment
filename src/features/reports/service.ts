@@ -10,6 +10,7 @@ import {
 import { suggestStyleRules, type StyleLearner } from "@/lib/ai/style-learner";
 import type { SupabaseServerClient } from "@/lib/supabase/server";
 
+import { reportPeriod } from "./dates";
 import { changedFields, describeEdits, isContentEdited } from "./diff";
 import { commitmentsFrom } from "./follow-ups";
 import * as repo from "./repository";
@@ -47,14 +48,17 @@ async function requireClient(supabase: SupabaseServerClient, clientId: string) {
 }
 
 /** What the client was told last time, for the follow-up check. */
-async function loadPreviousWeek(
+async function loadPrevious(
   supabase: SupabaseServerClient,
-  clientId: string,
-  weekStart: string,
-): Promise<ReportGenerationInput["previousWeek"]> {
-  const previous = await repo.findPreviousReport(supabase, clientId, weekStart);
+  report: Pick<Report, "clientId" | "kind" | "weekStart" | "reportDate">,
+): Promise<ReportGenerationInput["previous"]> {
+  const previous = await repo.findPreviousReport(supabase, report);
   if (!previous) return null;
-  return { weekStart: previous.weekStart, commitments: commitmentsFrom(previous.finalContent) };
+  return {
+    kind: previous.kind,
+    reportDate: previous.reportDate,
+    commitments: commitmentsFrom(previous.finalContent),
+  };
 }
 
 /** Generate a draft from raw notes with the AI, store it, log a `generated` event. */
@@ -66,21 +70,22 @@ export async function generateReport(
 ): Promise<Report> {
   const generate = deps.generate ?? generateReportContent;
   const client = await requireClient(supabase, input.clientId);
-  const previousWeek = await loadPreviousWeek(supabase, client.id, input.weekStart);
+  const period = { kind: input.kind, ...reportPeriod(input.kind, input.reportDate) };
+  const previous = await loadPrevious(supabase, { clientId: client.id, ...period });
 
   const result = await generate({
     rawNotes: input.rawNotes,
     tone: input.tone,
-    weekStart: input.weekStart,
+    ...period,
     clientName: client.name,
     contactName: client.contactName,
     styleNotes: client.styleNotes,
-    previousWeek,
+    previous,
   });
 
   const report = await repo.insertReport(supabase, userId, {
     clientId: client.id,
-    weekStart: input.weekStart,
+    ...period,
     rawNotes: input.rawNotes,
     tone: input.tone,
     content: result.content,
@@ -97,6 +102,7 @@ export async function generateReport(
     inputTokens: result.inputTokens,
     outputTokens: result.outputTokens,
     followUps: result.followUps.length,
+    kind: input.kind,
   });
 
   return report;
@@ -116,16 +122,18 @@ export async function regenerateReport(
   const existing = await requireReport(supabase, input.reportId);
   const client = await requireClient(supabase, existing.clientId);
   const tone = input.tone ?? existing.tone;
-  const previousWeek = await loadPreviousWeek(supabase, client.id, existing.weekStart);
+  const previous = await loadPrevious(supabase, existing);
 
   const result = await generate({
     rawNotes: existing.rawNotes,
     tone,
+    kind: existing.kind,
     weekStart: existing.weekStart,
+    reportDate: existing.reportDate,
     clientName: client.name,
     contactName: client.contactName,
     styleNotes: client.styleNotes,
-    previousWeek,
+    previous,
   });
 
   const report = await repo.updateReportRow(supabase, userId, existing.id, {

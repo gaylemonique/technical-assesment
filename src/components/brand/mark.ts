@@ -6,8 +6,8 @@
 
 export const MARK_VIEWBOX = "0 0 64 64";
 
-/** The app palette: ink and white for structure, its one red for "the result". */
-export const MARK_COLORS = { tile: "#171717", notes: "#ffffff", report: "#c8102e" } as const;
+/** Black and white only: faint white notes join into one solid white bar (the report). */
+export const MARK_COLORS = { tile: "#171717", notes: "#ffffff", report: "#ffffff" } as const;
 
 export const MARK_TILE_RADIUS = 14;
 

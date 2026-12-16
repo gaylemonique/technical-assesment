@@ -24,7 +24,9 @@ const report: Report = {
   id: "8d0f7a4e-5c1b-4e7a-9a43-0d6b2c3f1a11",
   clientId: "1b4e28ba-2fa1-41d2-883f-0016d3cca427",
   clientName: "Acme Coaching",
+  kind: "weekly",
   weekStart: "2026-12-14",
+  reportDate: "2026-12-14",
   rawNotes: "mon - inbox zero, booked podcast guest",
   tone: "friendly",
   generatedContent: {
@@ -195,5 +197,30 @@ describe("ReportEditor", () => {
     expect(
       panel.queryByRole("button", { name: /Add to next week: Chase the Acme invoice/ }),
     ).not.toBeInTheDocument();
+  });
+
+  it("labels a daily report by its day and plans for tomorrow", async () => {
+    const user = userEvent.setup();
+    render(
+      <ReportEditor
+        report={{
+          ...report,
+          kind: "daily",
+          reportDate: "2026-12-15",
+          followUps: [{ item: "Chase the Acme invoice", status: "not_mentioned", evidence: null }],
+        }}
+        contactName="Mark"
+      />,
+    );
+
+    expect(screen.getByText("Daily update for Tue, Dec 15, 2026")).toBeInTheDocument();
+    const panel = within(screen.getByRole("region", { name: "Commitments from your last update" }));
+    expect(panel.getByText(/1 of 1 not in today's notes/)).toBeInTheDocument();
+
+    await user.click(
+      panel.getByRole("button", { name: "Add to tomorrow: Chase the Acme invoice" }),
+    );
+    const tomorrow = within(screen.getByRole("region", { name: "Tomorrow" }));
+    expect(tomorrow.getByDisplayValue("Chase the Acme invoice")).toBeInTheDocument();
   });
 });

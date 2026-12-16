@@ -70,7 +70,7 @@ export function ReportPreview({ reportId, content, context, onCopied }: ReportPr
                 className={cn(
                   "focus-ring pressable hit-area rounded-full border px-3 py-1 text-sm font-medium",
                   selected
-                    ? "border-ink bg-ink text-white"
+                    ? "border-ink bg-ink text-accent-ink"
                     : "border-line-strong text-ink-muted hover:text-ink",
                 )}
               >

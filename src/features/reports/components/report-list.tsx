@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { buttonStyles } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 
-import { formatDate, formatWeekRange } from "../dates";
+import { formatDate, formatReportPeriod } from "../dates";
 import type { ReportSummary } from "../schemas";
 
 export function ReportList({ reports }: { reports: ReportSummary[] }) {
@@ -14,7 +14,7 @@ export function ReportList({ reports }: { reports: ReportSummary[] }) {
       <EmptyState
         icon={FileText}
         title="No reports yet"
-        description="Paste this week's notes and Weekwrap drafts the report. Every report you generate is kept here."
+        description="Paste your notes for the day or the week and Weekwrap drafts the report. Every report you generate is kept here."
         action={
           <Link href="/" className={buttonStyles()}>
             Write your first report
@@ -30,7 +30,7 @@ export function ReportList({ reports }: { reports: ReportSummary[] }) {
         <li key={report.id} className="group relative py-4">
           <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
             <div className="min-w-0 space-y-1">
-              <h2 className="text-ink group-hover:text-accent truncate font-medium transition-colors">
+              <h2 className="text-ink decoration-ink/40 truncate font-medium underline-offset-4 group-hover:underline">
                 <Link
                   href={`/reports/${report.id}`}
                   className="focus-ring rounded-sm after:absolute after:inset-0 after:content-['']"
@@ -39,7 +39,10 @@ export function ReportList({ reports }: { reports: ReportSummary[] }) {
                 </Link>
               </h2>
               <p className="text-ink-muted text-sm">
-                {report.clientName}, week of {formatWeekRange(report.weekStart)}
+                {report.clientName},{" "}
+                {report.kind === "daily"
+                  ? `daily for ${formatReportPeriod(report)}`
+                  : `week of ${formatReportPeriod(report)}`}
               </p>
             </div>
             <div className="text-ink-muted flex shrink-0 items-center gap-3 text-sm">

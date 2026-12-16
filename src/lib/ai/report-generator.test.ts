@@ -9,11 +9,13 @@ import { generateReportContent, type ReportGenerationInput } from "./report-gene
 const input: ReportGenerationInput = {
   rawNotes: "mon: inbox zero. tue: travel booked",
   tone: "friendly",
+  kind: "weekly",
   weekStart: "2026-12-14",
+  reportDate: "2026-12-14",
   clientName: "Acme",
   contactName: "Dana",
   styleNotes: null,
-  previousWeek: null,
+  previous: null,
 };
 
 const parse = vi.fn();
@@ -87,7 +89,7 @@ describe("generateReportContent", () => {
     parse.mockResolvedValue(message({ parsed_output: { ...makeContent(), followUps } }));
 
     const result = await generate({
-      previousWeek: { weekStart: "2026-12-07", commitments: ["Book hotel"] },
+      previous: { kind: "weekly", reportDate: "2026-12-07", commitments: ["Book hotel"] },
     });
     expect(result.followUps).toEqual(followUps);
     expect(result.content).not.toHaveProperty("followUps");

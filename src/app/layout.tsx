@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Schibsted_Grotesk, Source_Serif_4 } from "next/font/google";
 
 import { SiteHeader } from "@/components/layout/site-header";
+import { DISPLAY_SCRIPT } from "@/features/settings/display";
 
 import "./globals.css";
 
@@ -31,12 +32,26 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#ffffff",
+  // Browser chrome follows the OS theme (a page-picked theme can't reach this tag).
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f7f7f7" },
+    { media: "(prefers-color-scheme: dark)", color: "#0f0f0f" },
+  ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${schibsted.variable} ${sourceSerif.variable} h-full antialiased`}>
+    // suppressHydrationWarning: the display script below sets data attributes on
+    // <html> before React hydrates, so the server and client attributes differ.
+    <html
+      lang="en"
+      className={`${schibsted.variable} ${sourceSerif.variable} h-full antialiased`}
+      suppressHydrationWarning
+    >
+      <head>
+        {/* Applies saved text size, spacing and motion before first paint (see features/settings/display.ts). */}
+        <script dangerouslySetInnerHTML={{ __html: DISPLAY_SCRIPT }} />
+      </head>
       <body className="flex min-h-full flex-col">
         <a
           href="#main"

@@ -89,7 +89,7 @@ export async function generateReportContent(
   return {
     content,
     // The model only gets commitments to check when there was a previous report.
-    followUps: input.previousWeek?.commitments.length ? followUps : [],
+    followUps: input.previous?.commitments.length ? followUps : [],
     model: message.model,
     inputTokens: message.usage.input_tokens,
     outputTokens: message.usage.output_tokens,

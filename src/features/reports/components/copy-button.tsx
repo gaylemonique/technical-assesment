@@ -62,7 +62,7 @@ export function CopyButton({ reportId, format, getText, onCopied, disabled }: Co
       <p aria-live="polite" className="text-ink-muted text-sm">
         {status === "copied" && `Copied the ${label}. Paste it wherever you send it.`}
         {status === "error" && (
-          <span className="text-danger">
+          <span className="text-error">
             Your browser blocked copying. Select the text and copy it manually.
           </span>
         )}

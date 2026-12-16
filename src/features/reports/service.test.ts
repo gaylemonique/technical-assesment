@@ -30,6 +30,7 @@ const client: Client = {
   name: "Acme",
   contactName: "Dana",
   tone: "friendly",
+  reportKind: "weekly",
   styleNotes: "No emoji",
   createdAt: "2026-12-01T00:00:00Z",
 };
@@ -54,7 +55,9 @@ beforeEach(() => {
 describe("generateReport", () => {
   const input = {
     clientId: client.id,
-    weekStart: "2026-12-14",
+    kind: "weekly" as const,
+    // Any day in the week: a weekly is stored on its Monday.
+    reportDate: "2026-12-16",
     rawNotes: "mon: inbox zero. tue: travel booked",
     tone: "formal" as const,
   };
@@ -68,15 +71,19 @@ describe("generateReport", () => {
     expect(generate).toHaveBeenCalledWith({
       rawNotes: input.rawNotes,
       tone: "formal",
+      kind: "weekly",
       weekStart: "2026-12-14",
+      reportDate: "2026-12-14",
       clientName: "Acme",
       contactName: "Dana",
       styleNotes: "No emoji",
-      previousWeek: null,
+      previous: null,
     });
     expect(repo.insertReport).toHaveBeenCalledWith(supabase, userId, {
       clientId: client.id,
+      kind: "weekly",
       weekStart: "2026-12-14",
+      reportDate: "2026-12-14",
       rawNotes: input.rawNotes,
       tone: "formal",
       content: aiResult.content,
@@ -92,6 +99,7 @@ describe("generateReport", () => {
       inputTokens: 1000,
       outputTokens: 500,
       followUps: 0,
+      kind: "weekly",
     });
   });
 
@@ -101,23 +109,50 @@ describe("generateReport", () => {
     ];
     generate.mockResolvedValue({ ...aiResult, followUps });
     vi.mocked(repo.findPreviousReport).mockResolvedValue({
-      weekStart: "2026-12-07",
+      kind: "weekly",
+      reportDate: "2026-12-07",
       finalContent: makeContent({ inProgress: [], blockers: [] }),
     });
     vi.mocked(repo.insertReport).mockResolvedValue(makeReport());
 
     await generateReport(supabase, userId, input, { generate });
 
-    expect(repo.findPreviousReport).toHaveBeenCalledWith(supabase, client.id, "2026-12-14");
+    expect(repo.findPreviousReport).toHaveBeenCalledWith(supabase, {
+      clientId: client.id,
+      kind: "weekly",
+      weekStart: "2026-12-14",
+      reportDate: "2026-12-14",
+    });
     expect(generate).toHaveBeenCalledWith(
       expect.objectContaining({
-        previousWeek: { weekStart: "2026-12-07", commitments: ["Send the launch email"] },
+        previous: {
+          kind: "weekly",
+          reportDate: "2026-12-07",
+          commitments: ["Send the launch email"],
+        },
       }),
     );
     expect(repo.insertReport).toHaveBeenCalledWith(
       supabase,
       userId,
       expect.objectContaining({ followUps }),
+    );
+  });
+
+  it("stores a daily on its own day, within that day's week", async () => {
+    vi.mocked(repo.insertReport).mockResolvedValue(makeReport());
+    await generateReport(supabase, userId, { ...input, kind: "daily" }, { generate });
+
+    const period = { kind: "daily", weekStart: "2026-12-14", reportDate: "2026-12-16" };
+    expect(repo.findPreviousReport).toHaveBeenCalledWith(supabase, {
+      clientId: client.id,
+      ...period,
+    });
+    expect(generate).toHaveBeenCalledWith(expect.objectContaining(period));
+    expect(repo.insertReport).toHaveBeenCalledWith(
+      supabase,
+      userId,
+      expect.objectContaining(period),
     );
   });
 
@@ -157,7 +192,7 @@ describe("regenerateReport", () => {
     expect(generate).toHaveBeenCalledWith(
       expect.objectContaining({ rawNotes: existing.rawNotes, tone: "concise", clientName: "Acme" }),
     );
-    expect(repo.findPreviousReport).toHaveBeenCalledWith(supabase, client.id, existing.weekStart);
+    expect(repo.findPreviousReport).toHaveBeenCalledWith(supabase, existing);
     expect(repo.updateReportRow).toHaveBeenCalledWith(supabase, userId, existing.id, {
       tone: "concise",
       generatedContent: aiResult.content,

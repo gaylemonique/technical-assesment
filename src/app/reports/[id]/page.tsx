@@ -7,6 +7,7 @@ import { getClient } from "@/features/clients/queries";
 import { ReportEditor } from "@/features/reports/components/report-editor";
 import { ReportEditorSkeleton } from "@/features/reports/components/skeletons";
 import { getReport } from "@/features/reports/queries";
+import { getSettings } from "@/features/settings/queries";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Report" };
@@ -28,6 +29,15 @@ async function ReportLoader({ params }: Pick<PageProps<"/reports/[id]">, "params
   const report = await getReport(supabase, id);
   if (!report) notFound();
 
-  const client = await getClient(supabase, report.clientId);
-  return <ReportEditor report={report} contactName={client?.contactName ?? null} />;
+  const [client, settings] = await Promise.all([
+    getClient(supabase, report.clientId),
+    getSettings(supabase),
+  ]);
+  return (
+    <ReportEditor
+      report={report}
+      contactName={client?.contactName ?? null}
+      sender={{ name: settings.displayName, signOff: settings.signOff }}
+    />
+  );
 }

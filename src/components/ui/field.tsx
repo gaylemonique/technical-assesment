@@ -5,10 +5,11 @@ import { cn } from "@/lib/utils";
 const controlClasses = cn(
   "w-full rounded-md border border-line-input bg-surface text-ink placeholder:text-ink-muted",
   "transition-[border-color,box-shadow] duration-200 ease-[var(--ease-soft)] hover:border-ink-muted",
-  // Focus is black, so a focused field never reads as an error (red border).
+  // Focus: a black border with a soft grey halo.
   "outline-none focus-visible:border-ink focus-visible:shadow-[0_0_0_3px_oklch(0_0_0/0.08)]",
   "disabled:cursor-not-allowed disabled:opacity-60",
-  "aria-invalid:border-danger aria-invalid:focus-visible:shadow-[0_0_0_3px_var(--danger-soft)]",
+  // Invalid fields get the red error edge (errors are the one use of red).
+  "aria-invalid:border-error aria-invalid:focus-visible:border-error aria-invalid:focus-visible:shadow-[0_0_0_3px_var(--error-soft)]",
 );
 
 export function Label({ className, ...props }: ComponentProps<"label">) {
@@ -47,7 +48,7 @@ export function FieldError({
 }: Omit<ComponentProps<"p">, "children"> & { message?: string | null }) {
   if (!message) return null;
   return (
-    <p className={cn("fade-in text-danger text-sm font-medium", className)} {...props}>
+    <p className={cn("fade-in text-error text-sm font-medium", className)} {...props}>
       {message}
     </p>
   );

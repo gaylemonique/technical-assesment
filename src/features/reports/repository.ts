@@ -9,6 +9,7 @@ import {
   type FollowUp,
   type Report,
   type ReportContent,
+  type ReportKind,
   type ReportSummary,
   type ReportTone,
 } from "./schemas";
@@ -46,7 +47,9 @@ export function toReport(row: ReportRow): Report {
     id: row.id,
     clientId: row.client_id,
     clientName: row.clients?.name ?? "",
+    kind: row.kind,
     weekStart: row.week_start,
+    reportDate: row.report_date,
     rawNotes: row.raw_notes,
     tone: row.tone,
     generatedContent: parseContent(row.generated_content),
@@ -74,7 +77,9 @@ export async function findReportSummaries(
 ): Promise<ReportSummary[]> {
   const { data, error } = await supabase
     .from("reports")
-    .select("id, client_id, week_start, created_at, copied_at, final_content, clients(name)")
+    .select(
+      "id, client_id, kind, week_start, report_date, created_at, copied_at, final_content, clients(name)",
+    )
     .order("created_at", { ascending: false })
     .limit(limit);
   if (error) throw dbError("list", error);
@@ -83,7 +88,9 @@ export async function findReportSummaries(
     id: row.id,
     clientId: row.client_id,
     clientName: row.clients?.name ?? "",
+    kind: row.kind,
     weekStart: row.week_start,
+    reportDate: row.report_date,
     createdAt: row.created_at,
     copiedAt: row.copied_at,
     subject: subjectOf(row.final_content),
@@ -103,30 +110,43 @@ export async function findReportById(
   return data ? toReport(data) : null;
 }
 
-export type PreviousReport = { weekStart: string; finalContent: ReportContent };
+export type PreviousReport = {
+  kind: ReportKind;
+  reportDate: string;
+  finalContent: ReportContent;
+};
 
 /**
- * The client's most recent report for an earlier week: what they were last
- * told. Uses reports_client_week_idx.
+ * What the client was last told before this report. A weekly looks back to
+ * the previous weekly. A daily looks back to the latest earlier daily, or a
+ * weekly from an earlier week (a weekly for the same week is written after
+ * the dailies, so it isn't "before" them). Uses reports_client_date_idx.
  */
 export async function findPreviousReport(
   supabase: SupabaseServerClient,
-  clientId: string,
-  beforeWeekStart: string,
+  report: { clientId: string; kind: ReportKind; weekStart: string; reportDate: string },
 ): Promise<PreviousReport | null> {
-  const { data, error } = await supabase
+  let query = supabase
     .from("reports")
-    .select("week_start, final_content")
-    .eq("client_id", clientId)
-    .lt("week_start", beforeWeekStart)
-    .order("week_start", { ascending: false })
+    .select("kind, report_date, final_content")
+    .eq("client_id", report.clientId)
+    .lt("report_date", report.reportDate);
+  query =
+    report.kind === "weekly"
+      ? query.eq("kind", "weekly")
+      : query.or(`kind.eq.daily,week_start.lt.${report.weekStart}`);
+
+  const { data, error } = await query
+    .order("report_date", { ascending: false })
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle();
   if (error) throw dbError("previous", error);
   if (!data) return null;
   const content = reportContentSchema.safeParse(data.final_content);
-  return content.success ? { weekStart: data.week_start, finalContent: content.data } : null;
+  return content.success
+    ? { kind: data.kind, reportDate: data.report_date, finalContent: content.data }
+    : null;
 }
 
 export type ReportVersions = {
@@ -157,7 +177,9 @@ export async function findRecentClientReports(
 
 export type NewReport = {
   clientId: string;
+  kind: ReportKind;
   weekStart: string;
+  reportDate: string;
   rawNotes: string;
   tone: ReportTone;
   content: ReportContent;
@@ -178,7 +200,9 @@ export async function insertReport(
     .insert({
       user_id: userId,
       client_id: report.clientId,
+      kind: report.kind,
       week_start: report.weekStart,
+      report_date: report.reportDate,
       raw_notes: report.rawNotes,
       tone: report.tone,
       generated_content: report.content,

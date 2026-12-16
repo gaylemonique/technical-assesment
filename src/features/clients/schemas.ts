@@ -1,6 +1,11 @@
 import { z } from "zod";
 
-import { reportToneSchema, type ReportTone } from "@/features/reports/schemas";
+import {
+  reportKindSchema,
+  reportToneSchema,
+  type ReportKind,
+  type ReportTone,
+} from "@/features/reports/schemas";
 
 const optionalText = (max: number) =>
   z
@@ -14,6 +19,7 @@ export const clientInputSchema = z.object({
   name: z.string().trim().min(1, "Client name is required.").max(80),
   contactName: optionalText(80),
   tone: reportToneSchema,
+  reportKind: reportKindSchema,
   styleNotes: optionalText(1000),
 });
 export type ClientInput = z.infer<typeof clientInputSchema>;
@@ -28,6 +34,7 @@ export type Client = {
   name: string;
   contactName: string | null;
   tone: ReportTone;
+  reportKind: ReportKind;
   styleNotes: string | null;
   createdAt: string;
 };

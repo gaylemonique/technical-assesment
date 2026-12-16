@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 import { countFollowUps, listHas, sortFollowUps } from "../follow-ups";
-import type { FollowUp, FollowUpStatus } from "../schemas";
+import type { FollowUp, FollowUpStatus, ReportKind } from "../schemas";
 
 const STATUS: Record<
   FollowUpStatus,
@@ -31,11 +31,12 @@ const STATUS: Record<
 
 type FollowUpsPanelProps = {
   followUps: FollowUp[];
+  kind: ReportKind;
   clientName: string;
-  /** Current next-week items, to hide "Add" for items already carried over. */
+  /** Current next-week (or tomorrow) items, to hide "Add" for items already carried over. */
   nextWeek: string[];
   onAddToNextWeek: (item: string) => void;
-  /** False when next week is full. */
+  /** False when the list is full. */
   canAdd: boolean;
 };
 
@@ -45,6 +46,7 @@ type FollowUpsPanelProps = {
  */
 export function FollowUpsPanel({
   followUps,
+  kind,
   clientName,
   nextWeek,
   onAddToNextWeek,
@@ -53,11 +55,14 @@ export function FollowUpsPanel({
   const headingId = useId();
   if (followUps.length === 0) return null;
 
+  const daily = kind === "daily";
+  const notes = daily ? "today's notes" : "this week's notes";
+  const next = daily ? "tomorrow" : "next week";
   const counts = countFollowUps(followUps);
   const headline =
     counts.not_mentioned === 0
       ? `All ${counts.total} accounted for`
-      : `${counts.not_mentioned} of ${counts.total} not in this week's notes`;
+      : `${counts.not_mentioned} of ${counts.total} not in ${notes}`;
 
   return (
     <section
@@ -66,10 +71,10 @@ export function FollowUpsPanel({
     >
       <div className="space-y-1">
         <h2 id={headingId} className="text-ink text-sm font-semibold">
-          Last week&apos;s commitments
+          {daily ? "Commitments from your last update" : "Last week's commitments"}
         </h2>
         <p className="text-ink-muted text-sm">
-          What you told {clientName} to expect, checked against this week&apos;s notes.{" "}
+          What you told {clientName} to expect, checked against {notes}.{" "}
           <span className={counts.not_mentioned > 0 ? "text-warning font-medium" : undefined}>
             {headline}.
           </span>{" "}
@@ -95,7 +100,9 @@ export function FollowUpsPanel({
                 </div>
                 {followUp.status !== "done" &&
                   (carried ? (
-                    <p className="text-ink-muted text-xs">In next week&apos;s plan.</p>
+                    <p className="text-ink-muted text-xs">
+                      {daily ? "In tomorrow's plan." : "In next week's plan."}
+                    </p>
                   ) : (
                     <Button
                       variant="ghost"
@@ -105,7 +112,7 @@ export function FollowUpsPanel({
                       onClick={() => onAddToNextWeek(followUp.item)}
                     >
                       <Plus aria-hidden className="size-3.5" />
-                      Add to next week
+                      Add to {next}
                       <span className="sr-only">: {followUp.item}</span>
                     </Button>
                   ))}

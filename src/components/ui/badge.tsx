@@ -8,7 +8,7 @@ const toneClasses: Record<BadgeTone, string> = {
   neutral: "bg-surface-muted text-ink-muted",
   accent: "bg-accent-soft text-accent",
   warning: "bg-warning-soft text-warning",
-  danger: "bg-danger-soft text-danger",
+  danger: "bg-error-soft text-error",
 };
 
 export function Badge({

@@ -7,8 +7,9 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { FieldError, FieldHint, Input, Label, Textarea } from "@/components/ui/field";
 import { SegmentedControl } from "@/components/ui/segmented-control";
+import { KIND_OPTIONS } from "@/features/reports/kinds";
+import type { ReportKind, ReportTone } from "@/features/reports/schemas";
 import { TONE_OPTIONS } from "@/features/reports/tones";
-import type { ReportTone } from "@/features/reports/schemas";
 
 import { createClientAction, updateClientAction } from "../actions";
 import { clientInputSchema, type Client } from "../schemas";
@@ -28,6 +29,7 @@ export function ClientForm({ client, onSaved, onCancel, submitLabel }: ClientFor
   const [name, setName] = useState(client?.name ?? "");
   const [contactName, setContactName] = useState(client?.contactName ?? "");
   const [tone, setTone] = useState<ReportTone>(client?.tone ?? "friendly");
+  const [reportKind, setReportKind] = useState<ReportKind>(client?.reportKind ?? "weekly");
   const [styleNotes, setStyleNotes] = useState(client?.styleNotes ?? "");
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -45,7 +47,7 @@ export function ClientForm({ client, onSaved, onCancel, submitLabel }: ClientFor
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const values = { name, contactName, tone, styleNotes };
+    const values = { name, contactName, tone, reportKind, styleNotes };
     const parsed = clientInputSchema.safeParse(values);
     if (!parsed.success) {
       setFieldErrors(firstErrors(z.flattenError(parsed.error).fieldErrors));
@@ -115,6 +117,14 @@ export function ClientForm({ client, onSaved, onCancel, submitLabel }: ClientFor
           <FieldError id={ids.contactError} message={fieldErrors.contactName} />
         </div>
       </div>
+
+      <SegmentedControl
+        legend="Usual report"
+        options={KIND_OPTIONS}
+        value={reportKind}
+        onChange={setReportKind}
+        disabled={isPending}
+      />
 
       <SegmentedControl
         legend="Default tone"

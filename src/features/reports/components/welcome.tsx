@@ -3,6 +3,7 @@ import Link from "next/link";
 import { buttonStyles } from "@/components/ui/button";
 
 import { STEPS } from "./how-it-works";
+import { RotatingHeadline } from "./rotating-headline";
 
 /**
  * The home page's first screen on every visit. `returning` (the user already
@@ -13,12 +14,10 @@ export function Welcome({ returning = false }: { returning?: boolean }) {
     <section aria-labelledby="welcome-title" className="sm:pt-10">
       <div className="max-w-[40rem]">
         {returning && <p className="text-accent mb-3 text-sm font-medium">Welcome back</p>}
-        <h1 id="welcome-title" className="text-ink text-display">
-          Your Friday report, written in a minute.
-        </h1>
+        <RotatingHeadline id="welcome-title" className="text-ink text-display" />
         <p className="text-ink-muted text-lead max-w-intro mt-5">
-          Paste the notes you kept this week. Weekwrap turns them into a clear update your client
-          can read at a glance, ready to send by email or Slack.
+          Paste the notes you kept today or this week. Weekwrap turns them into a clear update your
+          client can read at a glance, ready to send by email or Slack.
         </p>
         <div className="mt-10 flex flex-col gap-3 sm:flex-row sm:items-center">
           <Link href="/?start" className={buttonStyles({ className: "sm:min-w-52" })}>

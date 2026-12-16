@@ -4,6 +4,11 @@ export const REPORT_TONES = ["formal", "friendly", "concise"] as const;
 export const reportToneSchema = z.enum(REPORT_TONES);
 export type ReportTone = z.infer<typeof reportToneSchema>;
 
+/** Weekly: Monday-to-Friday update. Daily: end-of-day update for one day. */
+export const REPORT_KINDS = ["weekly", "daily"] as const;
+export const reportKindSchema = z.enum(REPORT_KINDS);
+export type ReportKind = z.infer<typeof reportKindSchema>;
+
 export const RAW_NOTES_MAX = 20_000;
 
 /**
@@ -76,7 +81,9 @@ export const weekStartSchema = z.iso.date();
 
 export const generateReportInputSchema = z.object({
   clientId: z.uuid(),
-  weekStart: weekStartSchema,
+  kind: reportKindSchema,
+  /** The day a daily covers, or any day in the week a weekly covers (YYYY-MM-DD). */
+  reportDate: z.iso.date(),
   rawNotes: z.string().trim().min(20, "Add a bit more detail (20+ characters).").max(RAW_NOTES_MAX),
   tone: reportToneSchema,
 });
@@ -109,7 +116,11 @@ export type Report = {
   id: string;
   clientId: string;
   clientName: string;
+  kind: ReportKind;
+  /** Monday of the report's week, for both kinds. */
   weekStart: string;
+  /** The day a daily covers; equals weekStart for a weekly. */
+  reportDate: string;
   rawNotes: string;
   tone: ReportTone;
   generatedContent: ReportContent;
@@ -125,7 +136,7 @@ export type Report = {
 
 export type ReportSummary = Pick<
   Report,
-  "id" | "clientId" | "clientName" | "weekStart" | "createdAt" | "copiedAt"
+  "id" | "clientId" | "clientName" | "kind" | "weekStart" | "reportDate" | "createdAt" | "copiedAt"
 > & { subject: string };
 
 /** Aggregates behind the "is it working?" dashboard. */

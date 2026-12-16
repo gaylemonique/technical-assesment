@@ -13,6 +13,7 @@ const client: Client = {
   name: "Acme",
   contactName: "Mark",
   tone: "friendly",
+  reportKind: "daily",
   styleNotes: "No emoji.",
   createdAt: "2026-12-01T00:00:00Z",
 };
@@ -80,6 +81,7 @@ describe("LearnStyleDialog", () => {
       name: "Acme",
       contactName: "Mark",
       tone: "friendly",
+      reportKind: "daily",
       styleNotes: "No emoji.\n- Keep the summary to one sentence.",
     });
     expect(onApplied).toHaveBeenCalledWith(saved, 1);

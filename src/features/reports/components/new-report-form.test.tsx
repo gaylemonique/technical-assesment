@@ -4,7 +4,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Client } from "@/features/clients/schemas";
 
-import { addWeeks, formatWeekRange, mondayOf } from "../dates";
+import {
+  addWeeks,
+  formatDay,
+  formatWeekRange,
+  latestWorkday,
+  mondayOf,
+  stepWorkday,
+} from "../dates";
 import { SAMPLE_NOTES } from "../sample-notes";
 import { NewReportForm } from "./new-report-form";
 
@@ -26,6 +33,7 @@ const clients: Client[] = [
     name: "Acme Coaching",
     contactName: "Mark",
     tone: "friendly",
+    reportKind: "weekly",
     styleNotes: null,
     createdAt: "2026-12-01T00:00:00Z",
   },
@@ -34,6 +42,7 @@ const clients: Client[] = [
     name: "Brightline Legal",
     contactName: "Ana",
     tone: "formal",
+    reportKind: "daily",
     styleNotes: null,
     createdAt: "2026-12-02T00:00:00Z",
   },
@@ -98,6 +107,33 @@ describe("NewReportForm", () => {
     expect(week).toHaveTextContent(formatWeekRange(thisWeek));
   });
 
+  it("switches to a daily report for a daily client and steps by workday", async () => {
+    const user = userEvent.setup();
+    render(<NewReportForm clients={clients} />);
+    expect(screen.getByRole("radio", { name: "Weekly" })).toBeChecked();
+
+    await user.selectOptions(screen.getByLabelText("Client"), "Brightline Legal");
+    expect(screen.getByRole("radio", { name: "Daily" })).toBeChecked();
+    expect(screen.getByLabelText("Today's notes")).toBeInTheDocument();
+
+    const today = latestWorkday(new Date());
+    const dayGroup = screen.getByRole("group", { name: "Day" });
+    expect(dayGroup).toHaveTextContent(formatDay(today));
+    expect(screen.getByRole("button", { name: "Next workday" })).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Previous workday" }));
+    expect(dayGroup).toHaveTextContent(formatDay(stepWorkday(today, -1)));
+
+    await user.click(screen.getByRole("button", { name: "Paste sample notes" }));
+    await user.click(generate());
+    expect(reportActions.generateReportAction).toHaveBeenCalledWith(
+      expect.objectContaining({
+        clientId: clients[1].id,
+        kind: "daily",
+        reportDate: stepWorkday(today, -1),
+      }),
+    );
+  });
+
   it("generates the report and opens it", async () => {
     const user = userEvent.setup();
     render(<NewReportForm clients={clients} />);
@@ -107,7 +143,13 @@ describe("NewReportForm", () => {
     await user.click(generate());
 
     expect(reportActions.generateReportAction).toHaveBeenCalledWith(
-      expect.objectContaining({ clientId: clients[0].id, rawNotes: SAMPLE_NOTES, tone: "concise" }),
+      expect.objectContaining({
+        clientId: clients[0].id,
+        kind: "weekly",
+        reportDate: mondayOf(new Date()),
+        rawNotes: SAMPLE_NOTES,
+        tone: "concise",
+      }),
     );
     expect(router.push).toHaveBeenCalledWith("/reports/8d0f7a4e-5c1b-4e7a-9a43-0d6b2c3f1a11");
   });
@@ -143,7 +185,7 @@ describe("NewReportForm", () => {
     await user.click(generate());
 
     expect(clientActions.createClientAction).toHaveBeenCalledWith(
-      expect.objectContaining({ name: "Acme Coaching", tone: "friendly" }),
+      expect.objectContaining({ name: "Acme Coaching", tone: "friendly", reportKind: "weekly" }),
     );
     expect(reportActions.generateReportAction).toHaveBeenCalledWith(
       expect.objectContaining({ clientId: clients[0].id, rawNotes: SAMPLE_NOTES }),

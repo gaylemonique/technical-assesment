@@ -117,7 +117,8 @@ export function ClientsManager({ clients }: { clients: Client[] }) {
                     <h2 className="text-ink font-semibold">{client.name}</h2>
                     <p className="text-ink-muted text-sm">
                       {client.contactName ? `Reports go to ${client.contactName}. ` : ""}
-                      {TONE_LABELS[client.tone]} tone.
+                      {client.reportKind === "daily" ? "Daily" : "Weekly"} reports,{" "}
+                      {TONE_LABELS[client.tone].toLowerCase()} tone.
                     </p>
                     {client.styleNotes && (
                       <p className="text-ink-muted max-w-prose text-sm whitespace-pre-line">

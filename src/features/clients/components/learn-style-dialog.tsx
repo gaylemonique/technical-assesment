@@ -74,6 +74,7 @@ export function LearnStyleDialog({
         name: target.name,
         contactName: target.contactName,
         tone: target.tone,
+        reportKind: target.reportKind,
         styleNotes: merged,
       });
       if (!response.ok) {

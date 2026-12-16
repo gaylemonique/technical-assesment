@@ -9,52 +9,58 @@
  */
 :root {
   /*
-   * Palette: black and white, plus one red.
-   * - Neutrals (pure greys, no tint) carry everything structural: page,
-   *   surfaces, lines, text, and selected states (nav pill, chosen tone).
-   * - Red is the only color, and it always means "look here": the primary
-   *   action, links, focus, the logo, highlight badges and errors.
+   * Palette: black and white only (errors are the one exception: red).
+   * Each token is light-dark(light, dark): dark mode inverts it, white on black.
+   * Pure neutral greys, no tint and no hue.
+   * Emphasis comes from weight, fill and contrast: the primary action and
+   * selected states are filled black; errors and warnings are black too, and
+   * their icon and wording carry the meaning.
    */
-  --paper: #f7f7f7;
-  --surface: #ffffff;
-  --surface-muted: #f0f0f0;
-  --ink: #171717;
-  --ink-muted: #5e5e5e;
-  --line: #e9e9e9;
-  --line-strong: #d4d4d4;
+  --paper: light-dark(#f7f7f7, #0f0f0f);
+  --surface: light-dark(#ffffff, #191919);
+  --surface-muted: light-dark(#f0f0f0, #242424);
+  --ink: light-dark(#171717, #ededed);
+  --ink-muted: light-dark(#5e5e5e, #a3a3a3);
+  --line: light-dark(#e9e9e9, #2a2a2a);
+  --line-strong: light-dark(#d4d4d4, #3d3d3d);
   /* Form controls need a 3:1 boundary against white (WCAG 1.4.11); dividers don't. */
-  --line-input: #8a8a8a;
-  /* The one red: 5.9:1 on white, 5.2:1 on the muted grey. */
-  --accent: #c8102e;
-  --accent-hover: #a30d25;
-  --accent-ink: #ffffff;
-  --accent-soft: #fcedef;
-  /* Errors use the same red: one color, one meaning ("look here"). */
-  --danger: var(--accent);
-  --danger-soft: var(--accent-soft);
-  /* Warnings (unsaved changes, issues to fix) are things to notice: red too. */
-  --warning: var(--accent);
-  --warning-soft: var(--accent-soft);
+  --line-input: light-dark(#8a8a8a, #7a7a7a);
+  /* "Accent" is black: links, focus and highlight badges stand out by weight. */
+  --accent: var(--ink);
+  --accent-hover: light-dark(#000000, #ffffff);
+  --accent-ink: light-dark(#ffffff, #0f0f0f);
+  --accent-soft: light-dark(#ececec, #2e2e2e);
+  /* Destructive actions (Delete) stay black; the trash icon and wording carry them. */
+  --danger: var(--ink);
+  --danger-soft: var(--surface-muted);
+  /*
+   * The one exception to black and white: errors are red, so a failure is
+   * never missed. Used only for error messages, error alerts and invalid
+   * fields. Light: 5.9:1 on white. Dark: a lighter red, 6.4:1 on the dark surface.
+   */
+  --error: light-dark(#c8102e, #ff7a8a);
+  --error-soft: light-dark(#fcedef, #3a1d22);
+  --warning: var(--ink);
+  --warning-soft: var(--surface-muted);
 
   /* Elevation without hard borders: a faint ring, then soft, wide diffusion. */
   --shadow-border:
-    0px 0px 0px 1px oklch(0 0 0 / 0.05), 0px 1px 2px -1px oklch(0 0 0 / 0.05),
-    0px 2px 4px 0px oklch(0 0 0 / 0.03);
+    0px 0px 0px 1px light-dark(oklch(0 0 0 / 0.05), oklch(1 0 0 / 0.08)),
+    0px 1px 2px -1px oklch(0 0 0 / 0.05), 0px 2px 4px 0px oklch(0 0 0 / 0.03);
   --shadow-soft: var(--shadow-border), 0px 8px 24px -12px oklch(0 0 0 / 0.08);
   --shadow-float: var(--shadow-border), 0px 16px 40px -20px oklch(0 0 0 / 0.16);
   --shadow-overlay: var(--shadow-border), 0px 28px 64px -20px oklch(0 0 0 / 0.24);
-  /* The primary button glows faintly in its own color instead of grey. */
-  --shadow-accent:
-    0px 1px 2px oklch(0.45 0.18 22 / 0.22), 0px 6px 16px -6px oklch(0.45 0.2 22 / 0.35);
+  /* The primary button's lift: a little deeper than other surfaces. */
+  --shadow-accent: 0px 1px 2px oklch(0 0 0 / 0.18), 0px 6px 16px -6px oklch(0 0 0 / 0.3);
   /* Pressed: the glow pulls in, as if the button sank into the page. */
-  --shadow-accent-press:
-    0px 1px 1px oklch(0.45 0.18 22 / 0.25), 0px 2px 6px -3px oklch(0.45 0.2 22 / 0.3);
+  --shadow-accent-press: 0px 1px 1px oklch(0 0 0 / 0.2), 0px 2px 6px -3px oklch(0 0 0 / 0.25);
 
   /* Strong ease-out for responses to input; a softer one for gentle reveals. */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
 
-  color-scheme: light;
+  /* Theme (Settings): follows the OS unless the user picks one (see below). */
+  color-scheme: light dark;
 }
 
 @theme inline {
@@ -72,6 +78,8 @@
   --color-accent-soft: var(--accent-soft);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
+  --color-error: var(--error);
+  --color-error-soft: var(--error-soft);
   --color-warning: var(--warning);
   --color-warning-soft: var(--warning-soft);
 
@@ -278,7 +286,12 @@ svg.lucide * {
     sheen 1.2s ease-in-out 120ms infinite;
 }
 .nav-pending[data-tone="muted"] {
-  background-image: linear-gradient(90deg, transparent, oklch(0 0 0 / 0.06), transparent);
+  background-image: linear-gradient(
+    90deg,
+    transparent,
+    light-dark(oklch(0 0 0 / 0.06), oklch(1 0 0 / 0.08)),
+    transparent
+  );
 }
 @keyframes fade-to-visible {
   to {
@@ -299,12 +312,29 @@ svg.lucide * {
 }
 @keyframes header-lift {
   from {
-    background-color: oklch(0.975 0 0 / 0);
+    background-color: transparent;
     box-shadow: 0 1px 0 oklch(0 0 0 / 0);
   }
   to {
-    background-color: oklch(0.975 0 0 / 0.82);
-    box-shadow: 0 1px 0 oklch(0 0 0 / 0.06);
+    /* Made from the page color, so the frost matches the theme (light or dark). */
+    background-color: color-mix(in oklab, var(--paper) 82%, transparent);
+    box-shadow: 0 1px 0 light-dark(oklch(0 0 0 / 0.06), oklch(1 0 0 / 0.08));
+  }
+}
+
+/* The welcome headline's typing caret: a thin ink bar that blinks between edits. */
+.type-caret {
+  display: inline-block;
+  width: 0.06em;
+  height: 0.9em;
+  margin-left: 0.04em;
+  vertical-align: -0.08em;
+  background: var(--ink);
+  animation: caret-blink 1s steps(1) infinite;
+}
+@keyframes caret-blink {
+  50% {
+    opacity: 0;
   }
 }
 
@@ -404,5 +434,48 @@ dialog[open]::backdrop {
   }
   .animate-spin {
     animation-duration: 1.5s;
+  }
+}
+
+/*
+ * Display preferences from Settings, set on <html> by the inline script in
+ * the root layout (features/settings/display.ts). Everything is sized in rem
+ * and Tailwind's spacing scale, so two variables rescale the whole app.
+ */
+html[data-theme="light"] {
+  color-scheme: light;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+}
+html[data-text-size="large"] {
+  font-size: 112.5%;
+}
+html[data-density="comfortable"] {
+  --spacing: 0.3rem;
+}
+/* "Reduce motion" in Settings: the same calm treatment as the OS setting. */
+html[data-motion="reduce"] {
+  scroll-behavior: auto;
+
+  & .pressable:active,
+  & dialog[open],
+  & .icon-enter,
+  & .fade-in {
+    transform: none !important;
+  }
+  & .animate-page-in {
+    animation-name: fade-only;
+  }
+  & .animate-shimmer,
+  & .busy-sheen::after,
+  & .nav-pending[data-pending="true"] {
+    animation: none !important;
+  }
+  & .nav-pending[data-pending="true"] {
+    opacity: 1;
+  }
+  & .nav-indicator {
+    transition: none !important;
   }
 }
