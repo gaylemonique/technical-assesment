@@ -57,6 +57,12 @@ describe("buildReportMessages", () => {
     expect(REPORT_SYSTEM_PROMPT).toMatch(/hoursWorked/);
   });
 
+  it("writes for a Filipino VA's overseas client and keeps their time zones as given", () => {
+    expect(REPORT_SYSTEM_PROMPT).toMatch(/Filipino virtual assistant/);
+    expect(REPORT_SYSTEM_PROMPT).toMatch(/overseas client/);
+    expect(REPORT_SYSTEM_PROMPT).toMatch(/never convert or guess/);
+  });
+
   it("stops notes from closing their delimiter early", () => {
     const text = userText({
       ...input,

@@ -46,7 +46,7 @@ async function HomeLoader({ searchParams }: Pick<PageProps<"/">, "searchParams">
     <div>
       <PageHeader
         title="New report"
-        description="Paste your notes as they are, for a client or one of their projects. Weekwrap turns them into a report they can read in a minute."
+        description="Paste your notes as they are, for an overseas client or one of their projects. Weekwrap turns them into the EOW or EOD report they read when their day starts."
       />
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_16rem] lg:gap-8">
         {/* Below the form until there's room for a side column: on a phone the

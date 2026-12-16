@@ -21,7 +21,7 @@ describe("RotatingHeadline", () => {
     mockReducedMotion(false);
     render(<RotatingHeadline />);
     expect(screen.getByRole("heading", { level: 1 })).toHaveAccessibleName(
-      /your client reports, written in a minute/i,
+      /your EOW and EOD reports, written in a minute/i,
     );
   });
 

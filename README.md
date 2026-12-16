@@ -1,14 +1,26 @@
 # Weekwrap
 
-Turn messy work notes into a client-ready update in under a minute: a Friday
-report for the week, or an end-of-day update for today.
+Weekwrap writes the end-of-week (EOW) and end-of-day (EOD) reports that Filipino
+virtual assistants send to the overseas clients they work for remotely. Paste the
+week's messy notes, get a client-ready report in under a minute.
 
 **Live:** https://weekwrap.gaylemonique.dev
 
-**Who it's for:** remote virtual assistants and freelancers who report to clients
-on several pieces of work. **The boring task:** rewriting scattered notes, task lists
-and chat snippets into a polished update, for every client and project, every week
-(or every day).
+## Who it's for
+
+**Filipino virtual assistants (VAs) and freelancers working remotely for overseas
+clients**, usually several clients at once. Their clients are in another country and
+time zone and judge the work largely by the reports they read at the start of their
+own day.
+
+**The task it saves time on:** every Friday (and for many VAs, every evening), turning
+scattered notes, task lists and chat snippets into a polished EOW or EOD report, once
+per client. By hand that's commonly half an hour or more per client per week: unpaid
+time at the end of the week.
+
+**Why this task:** it repeats every week, has a clear before and after (notes in,
+report out), and the time saved is easy to measure. That made it possible to build
+the measurement in, not just the feature.
 
 Paste your notes → Claude drafts a structured report (summary, done, in progress,
 blockers with a clear ask, next steps, hours) in your client's tone → edit inline →
@@ -52,6 +64,37 @@ There is no sign-up. A visitor gets a private guest account automatically, and t
 first report creates its client (and, optionally, a project) in the same step: type
 who it's for, paste notes, generate. Everything is saved to that guest account in
 the browser.
+
+## What I cut, and why
+
+The rule: if it didn't make the VA's EOW report faster or more trustworthy, it waited.
+
+| Cut                                                   | Why                                                                                                                              |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Sending the email or Slack message for you            | The VA's name is on every report, so the VA presses send. It also avoids asking for inbox or Slack access on day one.            |
+| Pulling notes from Slack, Asana, ClickUp or calendars | Every client uses a different stack. Pasting works with all of them; integrations come once real usage shows which tools matter. |
+| Real sign-up and login                                | Guest accounts make it one click to try. Row-level security is already per user, so email sign-in is a small addition.           |
+| Team accounts and a client portal                     | One VA, several clients, is the core case. Sharing adds permission work before the single-VA loop is proven.                     |
+| Time tracking and invoicing                           | VAs already use tools for that. Weekwrap only reports the hours line the VA writes in their notes.                               |
+| A mobile app                                          | Reports get written at a desk at the end of the day or week. The site works on a phone.                                          |
+
+## How I'd know it's working
+
+The Insights page is built from usage events recorded from day one: reports generated
+and copied, median drafting time, regenerations, and the share of copied reports sent
+without edits.
+
+| Question                  | Signal                                                                  | Good looks like                                                                               |
+| ------------------------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Does it save time?        | Paste-to-copy time vs. writing the report by hand                       | Under 5 minutes, against half an hour or more                                                 |
+| Is the draft trusted?     | Share of reports copied, and copied unedited                            | Most drafts copied; the unedited share rises as Learn from edits picks up each client's style |
+| Is the draft good enough? | Regenerations per report                                                | Falling over time                                                                             |
+| Do VAs come back?         | A report for the same client the next week                              | Weekly use, per client                                                                        |
+| Does the client notice?   | Fewer "what about X?" replies; missed commitments caught before sending | Asked directly in a pilot                                                                     |
+
+Next step: a two-week pilot with five Filipino VAs, comparing their Friday reporting
+time before and after. If VAs generate drafts but stop copying them, the draft isn't
+trusted, and that's the first thing to fix.
 
 ## Design
 

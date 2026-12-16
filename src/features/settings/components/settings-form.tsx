@@ -114,7 +114,7 @@ export function SettingsForm({ settings }: { settings: Settings }) {
               onChange={(event) => edit({ displayName: event.target.value })}
               maxLength={SETTINGS_TEXT_MAX}
               autoComplete="name"
-              placeholder="e.g. Sam Rivera"
+              placeholder="e.g. Maria Santos"
               aria-invalid={fieldErrors.displayName ? true : undefined}
               aria-describedby={`${ids.nameHint} ${ids.nameError}`}
               disabled={isSaving}
