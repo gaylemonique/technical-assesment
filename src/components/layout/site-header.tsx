@@ -1,14 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 
-import {
-  MARK_CHECK_PATH,
-  MARK_CHECK_WIDTH,
-  MARK_NOTE_HEIGHT,
-  MARK_NOTE_LINES,
-  MARK_NOTE_OPACITY,
-  MARK_VIEWBOX,
-} from "@/components/brand/mark";
+import { MARK_COLORS, MARK_FACES, MARK_TILE_RADIUS, MARK_VIEWBOX } from "@/components/brand/mark";
 
 import { ActiveNav } from "./active-nav";
 import { NavLinks } from "./nav-links";
@@ -35,34 +28,14 @@ export function SiteHeader() {
   );
 }
 
-/**
- * The brand mark in theme colors, so it stays legible in dark mode
- * (the favicon keeps the fixed brand green from MARK_COLORS).
- */
+/** Fixed brand colors: the ink tile sits on light and dark headers alike. */
 function WeekwrapMark() {
   return (
     <svg aria-hidden viewBox={MARK_VIEWBOX} className="size-6 shrink-0">
-      <rect width="64" height="64" rx="15" className="fill-accent" />
-      <g className="fill-accent-ink" fillOpacity={MARK_NOTE_OPACITY}>
-        {MARK_NOTE_LINES.map((line) => (
-          <rect
-            key={line.y}
-            x={line.x}
-            y={line.y}
-            width={line.width}
-            height={MARK_NOTE_HEIGHT}
-            rx={MARK_NOTE_HEIGHT / 2}
-          />
-        ))}
-      </g>
-      <path
-        d={MARK_CHECK_PATH}
-        fill="none"
-        className="stroke-accent-ink"
-        strokeWidth={MARK_CHECK_WIDTH}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+      <rect width="64" height="64" rx={MARK_TILE_RADIUS} fill={MARK_COLORS.tile} />
+      {MARK_FACES.map((face) => (
+        <path key={face.d} d={face.d} fill={MARK_COLORS[face.side]} />
+      ))}
     </svg>
   );
 }

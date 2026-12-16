@@ -12,6 +12,6 @@ describe("markSvg", () => {
   });
 
   it("drops the corner radius for platforms that mask the icon themselves", () => {
-    expect(markSvg({ rounded: false })).not.toContain('rx="15"');
+    expect(markSvg({ rounded: false })).not.toContain("rx=");
   });
 });
