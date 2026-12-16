@@ -1,4 +1,5 @@
-import type { FollowUpStatus, ReportContent } from "./schemas";
+import { kindWording } from "./kinds";
+import type { ReportContent, ReportKind } from "./schemas";
 
 /**
  * Pure renderers that turn a report into paste-ready text. Imported by client
@@ -8,48 +9,42 @@ import type { FollowUpStatus, ReportContent } from "./schemas";
 export type RenderContext = {
   clientName: string;
   contactName: string | null;
-  weekStart: string;
+  /** Section names follow the report's span: "Completed today" / "Tomorrow" for a daily. */
+  kind: ReportKind;
+  /** The VA's own name and sign-off, from Settings; both optional. */
+  sender?: { name: string | null; signOff: string | null };
 };
+
+const DEFAULT_EMAIL_SIGN_OFF = "Best regards";
+
+/**
+ * The closing: sign-off (with a comma unless it already ends in punctuation),
+ * then the sender's name on its own line. `fallback` is used when no sign-off
+ * is set; with neither a sign-off nor a name, there's no closing at all.
+ */
+export function closingLines(context: RenderContext, fallback: string | null): string[] {
+  const name = context.sender?.name?.trim();
+  const signOff = context.sender?.signOff?.trim() || fallback;
+  const lines: string[] = [];
+  if (signOff) lines.push(/[,.!?]$/.test(signOff) ? signOff : `${signOff},`);
+  if (name) lines.push(name);
+  return lines;
+}
 
 type Blocker = ReportContent["blockers"][number];
-type FollowUp = ReportContent["followUps"][number];
 type Section = { heading: string; items: string[] };
-
-/** Client-facing wording for each status; shared by the renderers and the editor. */
-export const FOLLOW_UP_LABELS: Record<FollowUpStatus, string> = {
-  done: "Done",
-  in_progress: "Still in progress",
-  not_mentioned: "No update yet",
-};
-
-const SLACK_STATUS: Record<FollowUpStatus, string> = {
-  done: "✅",
-  in_progress: "⏳",
-  not_mentioned: "▫️",
-};
-
-function followUpLine(item: FollowUp): string {
-  const note = item.note?.trim();
-  return `${item.commitment} — ${FOLLOW_UP_LABELS[item.status]}${note ? ` (${note})` : ""}`;
-}
-
-function slackFollowUpLine(item: FollowUp): string {
-  const note = item.note?.trim();
-  return `${SLACK_STATUS[item.status]} ${item.commitment}${note ? ` — ${note}` : ""}`;
-}
 
 function sections(
   content: ReportContent,
+  kind: ReportKind,
   blockerLine: (b: Blocker) => string,
-  followUpLineFor: (f: FollowUp) => string,
 ): Section[] {
+  const wording = kindWording(kind);
   return [
-    // First, so the client sees last week's promises answered before anything new.
-    { heading: "Following up on last week", items: content.followUps.map(followUpLineFor) },
-    { heading: "Completed this week", items: content.accomplishments },
+    { heading: wording.done, items: content.accomplishments },
     { heading: "In progress", items: content.inProgress },
     { heading: "Blockers", items: content.blockers.map(blockerLine) },
-    { heading: "Next week", items: content.nextWeek },
+    { heading: wording.next, items: content.nextWeek },
   ].filter((section) => section.items.length > 0);
 }
 
@@ -71,10 +66,8 @@ export function toEmailText(content: ReportContent, context: RenderContext): str
     content.summary.trim(),
   ];
 
-  for (const section of sections(
-    content,
-    (b) => (hasAsk(b) ? `${b.issue} (Ask: ${b.ask.trim()})` : b.issue),
-    followUpLine,
+  for (const section of sections(content, context.kind, (b) =>
+    hasAsk(b) ? `${b.issue} (Ask: ${b.ask.trim()})` : b.issue,
   )) {
     blocks.push([`${section.heading}:`, ...section.items.map((item) => `- ${item}`)].join("\n"));
   }
@@ -83,29 +76,27 @@ export function toEmailText(content: ReportContent, context: RenderContext): str
     blocks.push(`Hours worked: ${formatHours(content.hoursWorked)}`);
   }
 
-  blocks.push("Best regards,");
+  blocks.push(closingLines(context, DEFAULT_EMAIL_SIGN_OFF).join("\n"));
   return blocks.join("\n\n");
 }
 
 /** Slack mrkdwn: *bold* headings and • bullets. */
-export function toSlackText(content: ReportContent, _context: RenderContext): string {
+export function toSlackText(content: ReportContent, context: RenderContext): string {
   const blocks: string[] = [`*${content.subject.trim()}*\n${content.summary.trim()}`];
 
-  for (const section of sections(
-    content,
-    (b) => (hasAsk(b) ? `${b.issue} — *Ask:* ${b.ask.trim()}` : b.issue),
-    slackFollowUpLine,
+  for (const section of sections(content, context.kind, (b) =>
+    hasAsk(b) ? `${b.issue} — *Ask:* ${b.ask.trim()}` : b.issue,
   )) {
-    // Slack lines already start with a status icon, so skip the bullet.
-    const bullet = section.heading === "Following up on last week" ? "" : "• ";
-    blocks.push(
-      [`*${section.heading}*`, ...section.items.map((item) => `${bullet}${item}`)].join("\n"),
-    );
+    blocks.push([`*${section.heading}*`, ...section.items.map((item) => `• ${item}`)].join("\n"));
   }
 
   if (content.hoursWorked !== null) {
     blocks.push(`*Hours worked:* ${formatHours(content.hoursWorked)}`);
   }
+
+  // Slack has no default sign-off; it closes only once the user sets one.
+  const closing = closingLines(context, null);
+  if (closing.length > 0) blocks.push(closing.join("\n"));
 
   return blocks.join("\n\n");
 }

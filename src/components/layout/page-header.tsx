@@ -18,8 +18,8 @@ export function PageHeader({ title, description, actions, className }: PageHeade
       )}
     >
       <div className="space-y-1.5">
-        <h1 className="text-ink text-title font-semibold sm:text-[1.875rem]">{title}</h1>
-        {description && <p className="text-ink-muted max-w-[34rem]">{description}</p>}
+        <h1 className="text-ink text-title">{title}</h1>
+        {description && <p className="text-ink-muted max-w-intro">{description}</p>}
       </div>
       {actions && <div className="flex shrink-0 gap-2">{actions}</div>}
     </div>

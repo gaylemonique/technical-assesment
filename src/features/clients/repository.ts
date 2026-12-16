@@ -19,6 +19,7 @@ export function toClient(row: TableRow<"clients">): Client {
     name: row.name,
     contactName: row.contact_name,
     tone: row.tone,
+    reportKind: row.report_kind,
     styleNotes: row.style_notes,
     createdAt: row.created_at,
   };
@@ -29,6 +30,7 @@ function toClientColumns(input: ClientInput): TableInsert<"clients"> & TableUpda
     name: input.name,
     contact_name: input.contactName,
     tone: input.tone,
+    report_kind: input.reportKind,
     style_notes: input.styleNotes,
   };
 }

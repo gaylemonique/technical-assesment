@@ -9,7 +9,6 @@ export function makeContent(overrides: Partial<ReportContent> = {}): ReportConte
     blockers: [{ issue: "No access to Mailchimp", ask: "Please add me as an editor" }],
     nextWeek: ["Send the launch email"],
     hoursWorked: 12.5,
-    followUps: [],
     ...overrides,
   };
 }
@@ -20,11 +19,14 @@ export function makeReport(overrides: Partial<Report> = {}): Report {
     id: "11111111-1111-4111-8111-111111111111",
     clientId: "22222222-2222-4222-8222-222222222222",
     clientName: "Acme",
+    kind: "weekly",
     weekStart: "2026-12-14",
+    reportDate: "2026-12-14",
     rawNotes: "mon: inbox zero. tue: travel booked. mailchimp access still missing",
     tone: "friendly",
     generatedContent: content,
     finalContent: content,
+    followUps: [],
     model: "claude-opus-5-5",
     generationMs: 4200,
     copiedAt: null,

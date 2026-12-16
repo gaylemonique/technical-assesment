@@ -50,6 +50,64 @@ export function formatWeekRange(weekStart: string): string {
   return `${fullFormat.format(monday)} – ${fullFormat.format(friday)}`;
 }
 
+/** Shifts a YYYY-MM-DD date by whole days (negative goes back). */
+export function addDays(iso: string, days: number): string {
+  const date = parseIsoDate(iso);
+  date.setDate(date.getDate() + days);
+  return toIsoDate(date);
+}
+
+function isWeekend(iso: string): boolean {
+  const day = parseIsoDate(iso).getDay();
+  return day === 0 || day === 6;
+}
+
+/** The nearest weekday in `direction` (±1), skipping Saturday and Sunday. */
+export function stepWorkday(iso: string, direction: 1 | -1): string {
+  let next = addDays(iso, direction);
+  while (isWeekend(next)) next = addDays(next, direction);
+  return next;
+}
+
+/** Today on a weekday, otherwise the Friday before: the last day work was reported for. */
+export function latestWorkday(today: Date): string {
+  const iso = toIsoDate(today);
+  return isWeekend(iso) ? stepWorkday(iso, -1) : iso;
+}
+
+/**
+ * The stored span of a report: a weekly covers its Monday; a daily covers its
+ * day and belongs to that day's week.
+ */
+export function reportPeriod(
+  kind: "weekly" | "daily",
+  date: string,
+): { weekStart: string; reportDate: string } {
+  const weekStart = mondayOf(parseIsoDate(date));
+  return { weekStart, reportDate: kind === "weekly" ? weekStart : date };
+}
+
+const weekdayFormat = new Intl.DateTimeFormat("en-US", {
+  weekday: "short",
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+});
+
+/** "Tue, Dec 15, 2026" from a YYYY-MM-DD date. */
+export function formatDay(iso: string): string {
+  return weekdayFormat.format(parseIsoDate(iso));
+}
+
+/** The span a report covers, for headings and lists. */
+export function formatReportPeriod(report: {
+  kind: "weekly" | "daily";
+  weekStart: string;
+  reportDate: string;
+}): string {
+  return report.kind === "daily" ? formatDay(report.reportDate) : formatWeekRange(report.weekStart);
+}
+
 /** "Dec 16, 2026" from an ISO timestamp. */
 export function formatDate(timestamp: string): string {
   return fullFormat.format(new Date(timestamp));

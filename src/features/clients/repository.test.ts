@@ -21,11 +21,18 @@ const row = {
   name: "Acme",
   contact_name: null,
   tone: "concise" as const,
+  report_kind: "daily" as const,
   style_notes: "Short please",
   created_at: "2026-12-01T00:00:00Z",
   updated_at: "2026-12-02T00:00:00Z",
 };
-const input = { name: "Acme", contactName: null, tone: "concise" as const, styleNotes: null };
+const input = {
+  name: "Acme",
+  contactName: null,
+  tone: "concise" as const,
+  reportKind: "daily" as const,
+  styleNotes: null,
+};
 
 describe("toClient", () => {
   it("maps snake_case rows to the domain type", () => {
@@ -34,6 +41,7 @@ describe("toClient", () => {
       name: "Acme",
       contactName: null,
       tone: "concise",
+      reportKind: "daily",
       styleNotes: "Short please",
       createdAt: "2026-12-01T00:00:00Z",
     });

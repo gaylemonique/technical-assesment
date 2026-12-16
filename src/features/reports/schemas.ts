@@ -4,12 +4,12 @@ export const REPORT_TONES = ["formal", "friendly", "concise"] as const;
 export const reportToneSchema = z.enum(REPORT_TONES);
 export type ReportTone = z.infer<typeof reportToneSchema>;
 
-export const RAW_NOTES_MAX = 20_000;
+/** Weekly: Monday-to-Friday update. Daily: end-of-day update for one day. */
+export const REPORT_KINDS = ["weekly", "daily"] as const;
+export const reportKindSchema = z.enum(REPORT_KINDS);
+export type ReportKind = z.infer<typeof reportKindSchema>;
 
-/** How a commitment from last week's report stands this week. */
-export const FOLLOW_UP_STATUSES = ["done", "in_progress", "not_mentioned"] as const;
-export const followUpStatusSchema = z.enum(FOLLOW_UP_STATUSES);
-export type FollowUpStatus = z.infer<typeof followUpStatusSchema>;
+export const RAW_NOTES_MAX = 20_000;
 
 /**
  * The structured report the AI produces and the user edits.
@@ -32,25 +32,58 @@ export const reportContentSchema = z.object({
     .max(10),
   nextWeek: z.array(z.string().min(1).max(400)).max(20),
   hoursWorked: z.number().min(0).max(168).nullable(),
-  /** Last week's plan and open blockers, checked against this week's notes. */
-  followUps: z
-    .array(
-      z.object({
-        commitment: z.string().min(1).max(400),
-        status: followUpStatusSchema,
-        note: z.string().max(400).nullable(),
-      }),
-    )
-    .max(20),
 });
 export type ReportContent = z.infer<typeof reportContentSchema>;
+
+/**
+ * What happened to one thing the client was told last week. `evidence` quotes
+ * the line in this week's notes that shows it, so the VA can check the call.
+ */
+export const FOLLOW_UP_STATUSES = ["done", "in_progress", "not_mentioned"] as const;
+export const followUpSchema = z.object({
+  item: z.string().min(1).max(400),
+  status: z.enum(FOLLOW_UP_STATUSES),
+  evidence: z.string().max(300).nullable(),
+});
+export type FollowUp = z.infer<typeof followUpSchema>;
+export type FollowUpStatus = FollowUp["status"];
+
+export const FOLLOW_UPS_MAX = 30;
+export const followUpsSchema = z.array(followUpSchema).max(FOLLOW_UPS_MAX);
+
+/** The AI's full answer: the client-facing report plus the private follow-up check. */
+export const generatedReportSchema = reportContentSchema.extend({ followUps: followUpsSchema });
+export type GeneratedReport = z.infer<typeof generatedReportSchema>;
+
+/**
+ * A standing preference inferred from how the VA edits drafts for one client,
+ * with the edit that shows it.
+ */
+export const styleSuggestionSchema = z.object({
+  rule: z.string().min(1).max(200),
+  evidence: z.string().min(1).max(300),
+});
+export type StyleSuggestion = z.infer<typeof styleSuggestionSchema>;
+export const styleSuggestionsSchema = z.object({
+  suggestions: z.array(styleSuggestionSchema).max(5),
+});
+
+export const suggestStyleNotesInputSchema = z.object({ clientId: z.uuid() });
+
+export type StyleSuggestionsResult = {
+  suggestions: StyleSuggestion[];
+  /** How many edited reports the suggestions were drawn from. */
+  editedReports: number;
+};
 
 /** ISO date (YYYY-MM-DD) of the Monday the report covers. */
 export const weekStartSchema = z.iso.date();
 
 export const generateReportInputSchema = z.object({
   clientId: z.uuid(),
-  weekStart: weekStartSchema,
+  kind: reportKindSchema,
+  /** The day a daily covers, or any day in the week a weekly covers (YYYY-MM-DD). */
+  reportDate: z.iso.date(),
   rawNotes: z.string().trim().min(20, "Add a bit more detail (20+ characters).").max(RAW_NOTES_MAX),
   tone: reportToneSchema,
 });
@@ -83,11 +116,17 @@ export type Report = {
   id: string;
   clientId: string;
   clientName: string;
+  kind: ReportKind;
+  /** Monday of the report's week, for both kinds. */
   weekStart: string;
+  /** The day a daily covers; equals weekStart for a weekly. */
+  reportDate: string;
   rawNotes: string;
   tone: ReportTone;
   generatedContent: ReportContent;
   finalContent: ReportContent;
+  /** Last week's commitments checked against this week's notes. Never sent to the client. */
+  followUps: FollowUp[];
   model: string;
   generationMs: number;
   copiedAt: string | null;
@@ -97,7 +136,7 @@ export type Report = {
 
 export type ReportSummary = Pick<
   Report,
-  "id" | "clientId" | "clientName" | "weekStart" | "createdAt" | "copiedAt"
+  "id" | "clientId" | "clientName" | "kind" | "weekStart" | "reportDate" | "createdAt" | "copiedAt"
 > & { subject: string };
 
 /** Aggregates behind the "is it working?" dashboard. */

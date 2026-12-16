@@ -4,9 +4,12 @@ import type { Json, TableRow } from "@/lib/supabase/database.types";
 import type { SupabaseServerClient } from "@/lib/supabase/server";
 
 import {
+  followUpsSchema,
   reportContentSchema,
+  type FollowUp,
   type Report,
   type ReportContent,
+  type ReportKind,
   type ReportSummary,
   type ReportTone,
 } from "./schemas";
@@ -25,16 +28,18 @@ function dbError(operation: string, error: PostgrestErrorLike): Error {
   return new Error(`[reports] ${operation} failed: ${error.message}`, { cause: error });
 }
 
-/**
- * jsonb is untrusted at the type level; validate it into the domain shape.
- * Reports saved before carry-over existed have no followUps, so default it.
- */
+/** jsonb is untrusted at the type level; validate it into the domain shape. */
 export function parseContent(value: Json): ReportContent {
-  const withDefaults =
-    value && typeof value === "object" && !Array.isArray(value) && !("followUps" in value)
-      ? { ...value, followUps: [] }
-      : value;
-  return reportContentSchema.parse(withDefaults);
+  return reportContentSchema.parse(value);
+}
+
+/**
+ * Follow-ups are advisory, so a malformed value degrades to "none" instead of
+ * making the whole report unreadable.
+ */
+export function parseFollowUps(value: Json): FollowUp[] {
+  const parsed = followUpsSchema.safeParse(value);
+  return parsed.success ? parsed.data : [];
 }
 
 export function toReport(row: ReportRow): Report {
@@ -42,11 +47,14 @@ export function toReport(row: ReportRow): Report {
     id: row.id,
     clientId: row.client_id,
     clientName: row.clients?.name ?? "",
+    kind: row.kind,
     weekStart: row.week_start,
+    reportDate: row.report_date,
     rawNotes: row.raw_notes,
     tone: row.tone,
     generatedContent: parseContent(row.generated_content),
     finalContent: parseContent(row.final_content),
+    followUps: parseFollowUps(row.follow_ups),
     model: row.model,
     generationMs: row.generation_ms,
     copiedAt: row.copied_at,
@@ -69,7 +77,9 @@ export async function findReportSummaries(
 ): Promise<ReportSummary[]> {
   const { data, error } = await supabase
     .from("reports")
-    .select("id, client_id, week_start, created_at, copied_at, final_content, clients(name)")
+    .select(
+      "id, client_id, kind, week_start, report_date, created_at, copied_at, final_content, clients(name)",
+    )
     .order("created_at", { ascending: false })
     .limit(limit);
   if (error) throw dbError("list", error);
@@ -78,7 +88,9 @@ export async function findReportSummaries(
     id: row.id,
     clientId: row.client_id,
     clientName: row.clients?.name ?? "",
+    kind: row.kind,
     weekStart: row.week_start,
+    reportDate: row.report_date,
     createdAt: row.created_at,
     copiedAt: row.copied_at,
     subject: subjectOf(row.final_content),
@@ -98,37 +110,80 @@ export async function findReportById(
   return data ? toReport(data) : null;
 }
 
-export type PreviousReport = { weekStart: string; content: ReportContent };
+export type PreviousReport = {
+  kind: ReportKind;
+  reportDate: string;
+  finalContent: ReportContent;
+};
 
 /**
- * The client's most recent report for an earlier week: the source of the
- * commitments this week's report follows up on. Uses final_content, because
- * that is what the client actually received.
+ * What the client was last told before this report. A weekly looks back to
+ * the previous weekly. A daily looks back to the latest earlier daily, or a
+ * weekly from an earlier week (a weekly for the same week is written after
+ * the dailies, so it isn't "before" them). Uses reports_client_date_idx.
  */
 export async function findPreviousReport(
   supabase: SupabaseServerClient,
-  clientId: string,
-  beforeWeekStart: string,
+  report: { clientId: string; kind: ReportKind; weekStart: string; reportDate: string },
 ): Promise<PreviousReport | null> {
-  const { data, error } = await supabase
+  let query = supabase
     .from("reports")
-    .select("week_start, final_content")
-    .eq("client_id", clientId)
-    .lt("week_start", beforeWeekStart)
-    .order("week_start", { ascending: false })
+    .select("kind, report_date, final_content")
+    .eq("client_id", report.clientId)
+    .lt("report_date", report.reportDate);
+  query =
+    report.kind === "weekly"
+      ? query.eq("kind", "weekly")
+      : query.or(`kind.eq.daily,week_start.lt.${report.weekStart}`);
+
+  const { data, error } = await query
+    .order("report_date", { ascending: false })
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle();
-  if (error) throw dbError("find previous", error);
-  return data ? { weekStart: data.week_start, content: parseContent(data.final_content) } : null;
+  if (error) throw dbError("previous", error);
+  if (!data) return null;
+  const content = reportContentSchema.safeParse(data.final_content);
+  return content.success
+    ? { kind: data.kind, reportDate: data.report_date, finalContent: content.data }
+    : null;
+}
+
+export type ReportVersions = {
+  weekStart: string;
+  generatedContent: ReportContent;
+  finalContent: ReportContent;
+};
+
+/** The client's latest reports, newest first, with the AI draft and what was sent. */
+export async function findRecentClientReports(
+  supabase: SupabaseServerClient,
+  clientId: string,
+  limit: number,
+): Promise<ReportVersions[]> {
+  const { data, error } = await supabase
+    .from("reports")
+    .select("week_start, generated_content, final_content")
+    .eq("client_id", clientId)
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  if (error) throw dbError("recent for client", error);
+  return data.map((row) => ({
+    weekStart: row.week_start,
+    generatedContent: parseContent(row.generated_content),
+    finalContent: parseContent(row.final_content),
+  }));
 }
 
 export type NewReport = {
   clientId: string;
+  kind: ReportKind;
   weekStart: string;
+  reportDate: string;
   rawNotes: string;
   tone: ReportTone;
   content: ReportContent;
+  followUps: FollowUp[];
   model: string;
   generationMs: number;
   inputTokens: number;
@@ -145,11 +200,14 @@ export async function insertReport(
     .insert({
       user_id: userId,
       client_id: report.clientId,
+      kind: report.kind,
       week_start: report.weekStart,
+      report_date: report.reportDate,
       raw_notes: report.rawNotes,
       tone: report.tone,
       generated_content: report.content,
       final_content: report.content,
+      follow_ups: report.followUps,
       model: report.model,
       generation_ms: report.generationMs,
       input_tokens: report.inputTokens,
@@ -165,6 +223,7 @@ export type ReportPatch = {
   tone?: ReportTone;
   generatedContent?: ReportContent;
   finalContent?: ReportContent;
+  followUps?: FollowUp[];
   model?: string;
   generationMs?: number;
   inputTokens?: number;
@@ -189,6 +248,7 @@ export async function updateReportRow(
       tone: patch.tone,
       generated_content: patch.generatedContent,
       final_content: patch.finalContent,
+      follow_ups: patch.followUps,
       model: patch.model,
       generation_ms: patch.generationMs,
       input_tokens: patch.inputTokens,

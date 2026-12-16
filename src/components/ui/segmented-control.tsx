@@ -46,7 +46,7 @@ export function SegmentedControl<T extends string>({
                 "pressable hit-area cursor-pointer rounded-full border px-3.5 py-1.5 text-sm font-medium",
                 "has-[input:focus-visible]:outline-accent outline-2 outline-offset-2 outline-transparent",
                 checked
-                  ? "border-ink bg-ink text-white"
+                  ? "border-ink bg-ink text-accent-ink"
                   : "bg-surface-muted text-ink-muted hover:text-ink hover:bg-ink/[0.07] border-transparent",
                 disabled && "cursor-not-allowed opacity-60",
               )}

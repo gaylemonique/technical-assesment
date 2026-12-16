@@ -11,8 +11,10 @@ import {
   generateReportInputSchema,
   markReportCopiedInputSchema,
   regenerateReportInputSchema,
+  suggestStyleNotesInputSchema,
   updateReportContentInputSchema,
   type Report,
+  type StyleSuggestionsResult,
 } from "./schemas";
 import * as reports from "./service";
 
@@ -85,6 +87,20 @@ export async function deleteReportAction(reportId: unknown): Promise<ActionResul
     revalidatePath("/reports");
     revalidatePath("/insights");
     return ok(undefined);
+  } catch (error) {
+    return toActionError(error);
+  }
+}
+
+/** Read-only: suggestions are applied through updateClientAction once the user picks them. */
+export async function suggestStyleNotesAction(
+  input: unknown,
+): Promise<ActionResult<StyleSuggestionsResult>> {
+  try {
+    const { clientId } = suggestStyleNotesInputSchema.parse(input);
+    const supabase = await createSupabaseServerClient();
+    await requireUserId(supabase);
+    return ok(await reports.suggestStyleNotes(supabase, clientId));
   } catch (error) {
     return toActionError(error);
   }

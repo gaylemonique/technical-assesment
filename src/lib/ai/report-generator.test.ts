@@ -9,11 +9,13 @@ import { generateReportContent, type ReportGenerationInput } from "./report-gene
 const input: ReportGenerationInput = {
   rawNotes: "mon: inbox zero. tue: travel booked",
   tone: "friendly",
+  kind: "weekly",
   weekStart: "2026-12-14",
+  reportDate: "2026-12-14",
   clientName: "Acme",
   contactName: "Dana",
   styleNotes: null,
-  carryOver: null,
+  previous: null,
 };
 
 const parse = vi.fn();
@@ -23,19 +25,22 @@ function message(overrides: Record<string, unknown> = {}) {
   return {
     model: "claude-opus-5-5",
     stop_reason: "end_turn",
-    parsed_output: makeContent(),
+    parsed_output: { ...makeContent(), followUps: [] },
     usage: { input_tokens: 900, output_tokens: 450 },
     ...overrides,
   };
 }
 
-async function generate() {
+async function generate(overrides: Partial<ReportGenerationInput> = {}) {
   let clock = 1_000;
-  return generateReportContent(input, {
-    client,
-    model: "claude-opus-5-5",
-    now: () => (clock += 2_500),
-  });
+  return generateReportContent(
+    { ...input, ...overrides },
+    {
+      client,
+      model: "claude-opus-5-5",
+      now: () => (clock += 2_500),
+    },
+  );
 }
 
 async function expectAppError(code: AppError["code"]) {
@@ -56,6 +61,7 @@ describe("generateReportContent", () => {
 
     await expect(generate()).resolves.toEqual({
       content: makeContent(),
+      followUps: [],
       model: "claude-fallback-model",
       inputTokens: 900,
       outputTokens: 450,
@@ -76,6 +82,23 @@ describe("generateReportContent", () => {
     expect(params).not.toHaveProperty("thinking");
     expect(params.system).not.toContain(input.rawNotes);
     expect(params.messages[0].content).toContain(input.rawNotes);
+  });
+
+  it("returns follow-ups separately from the client-facing content", async () => {
+    const followUps = [{ item: "Book hotel", status: "done", evidence: "hotel booked" }];
+    parse.mockResolvedValue(message({ parsed_output: { ...makeContent(), followUps } }));
+
+    const result = await generate({
+      previous: { kind: "weekly", reportDate: "2026-12-07", commitments: ["Book hotel"] },
+    });
+    expect(result.followUps).toEqual(followUps);
+    expect(result.content).not.toHaveProperty("followUps");
+  });
+
+  it("drops follow-ups the model returns when there was nothing to check", async () => {
+    const followUps = [{ item: "Invented", status: "done", evidence: null }];
+    parse.mockResolvedValue(message({ parsed_output: { ...makeContent(), followUps } }));
+    await expect(generate()).resolves.toMatchObject({ followUps: [] });
   });
 
   it("maps a refusal to AI_REFUSED", async () => {

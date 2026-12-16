@@ -10,7 +10,13 @@ vi.mock("./repository");
 
 const supabase = {} as SupabaseServerClient;
 const userId = "33333333-3333-4333-8333-333333333333";
-const fields = { name: "Acme", contactName: "Dana", tone: "friendly" as const, styleNotes: null };
+const fields = {
+  name: "Acme",
+  contactName: "Dana",
+  tone: "friendly" as const,
+  reportKind: "weekly" as const,
+  styleNotes: null,
+};
 const client: Client = {
   id: "22222222-2222-4222-8222-222222222222",
   createdAt: "2026-12-01T00:00:00Z",

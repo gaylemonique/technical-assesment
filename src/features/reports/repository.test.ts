@@ -1,17 +1,20 @@
 import { describe, expect, it } from "vitest";
 
 import { makeContent } from "./fixtures.test-utils";
-import { parseContent, toReport } from "./repository";
+import { toReport } from "./repository";
 
 const baseRow = {
   id: "11111111-1111-4111-8111-111111111111",
   user_id: "33333333-3333-4333-8333-333333333333",
   client_id: "22222222-2222-4222-8222-222222222222",
+  kind: "weekly" as const,
   week_start: "2026-12-14",
+  report_date: "2026-12-14",
   raw_notes: "notes",
   tone: "formal" as const,
   generated_content: makeContent(),
   final_content: makeContent({ summary: "Edited" }),
+  follow_ups: [{ item: "Send the launch email", status: "done", evidence: "launch email sent" }],
   model: "claude-opus-5-5",
   generation_ms: 4000,
   input_tokens: 10,
@@ -28,11 +31,14 @@ describe("toReport", () => {
       id: baseRow.id,
       clientId: baseRow.client_id,
       clientName: "Acme",
+      kind: "weekly",
       weekStart: "2026-12-14",
+      reportDate: "2026-12-14",
       rawNotes: "notes",
       tone: "formal",
       generatedContent: makeContent(),
       finalContent: makeContent({ summary: "Edited" }),
+      followUps: [{ item: "Send the launch email", status: "done", evidence: "launch email sent" }],
       model: "claude-opus-5-5",
       generationMs: 4000,
       copiedAt: null,
@@ -41,14 +47,13 @@ describe("toReport", () => {
     });
   });
 
+  it("treats malformed follow-ups as none rather than failing the report", () => {
+    expect(
+      toReport({ ...baseRow, follow_ups: [{ item: "x", status: "maybe" }] }).followUps,
+    ).toEqual([]);
+  });
+
   it("rejects malformed content instead of passing it to the UI", () => {
     expect(() => toReport({ ...baseRow, final_content: { subject: "" } })).toThrow();
-  });
-});
-
-describe("parseContent", () => {
-  it("defaults followUps for reports saved before carry-over existed", () => {
-    const { followUps: _omit, ...legacy } = makeContent();
-    expect(parseContent(legacy).followUps).toEqual([]);
   });
 });

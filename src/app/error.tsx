@@ -17,9 +17,9 @@ export default function ErrorPage({ error, retry }: { error: unknown; retry: () 
 
   return (
     <div role="alert" className="flex max-w-2xl flex-col items-start gap-4 py-6">
-      <CircleAlert aria-hidden className="text-danger size-6" strokeWidth={1.5} />
+      <CircleAlert aria-hidden className="text-error size-6" strokeWidth={1.5} />
       <div className="space-y-1">
-        <h1 className="text-xl font-semibold">This page didn&apos;t load</h1>
+        <h1 className="text-title">This page didn&apos;t load</h1>
         <p className="text-ink-muted">
           Something failed on our side. Your saved reports are safe. Try again, and if it keeps
           happening, refresh the page.

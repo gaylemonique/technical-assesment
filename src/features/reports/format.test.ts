@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import { makeContent } from "./fixtures.test-utils";
-import { formatHours, toEmailText, toSlackText, type RenderContext } from "./format";
+import { closingLines, formatHours, toEmailText, toSlackText, type RenderContext } from "./format";
 
-const context: RenderContext = { clientName: "Acme", contactName: "Dana", weekStart: "2026-12-14" };
+const context: RenderContext = { clientName: "Acme", contactName: "Dana", kind: "weekly" };
 
 describe("toEmailText", () => {
   it("renders greeting, summary, sections, hours and sign-off", () => {
@@ -83,29 +83,52 @@ describe("formatHours", () => {
   });
 });
 
-describe("follow-ups", () => {
-  const content = makeContent({
-    followUps: [
-      { commitment: "Send the launch email", status: "done", note: "Sent Tuesday" },
-      { commitment: "Fix Mailchimp access", status: "not_mentioned", note: null },
-    ],
+describe("daily wording", () => {
+  it("names the sections for a day", () => {
+    const daily = { ...context, kind: "daily" as const };
+    const email = toEmailText(makeContent(), daily);
+    expect(email).toContain("Completed today:\n- Cleared the support inbox");
+    expect(email).toContain("Tomorrow:\n- Send the launch email");
+    expect(email).not.toContain("Next week");
+
+    const slack = toSlackText(makeContent(), daily);
+    expect(slack).toContain("*Completed today*");
+    expect(slack).toContain("*Tomorrow*");
+  });
+});
+
+describe("closing lines (Settings: name and sign-off)", () => {
+  const signed = (name: string | null, signOff: string | null): RenderContext => ({
+    ...context,
+    sender: { name, signOff },
   });
 
-  it("puts last week's commitments first in the email, with status and note", () => {
-    const text = toEmailText(content, context);
-    expect(text).toContain(
-      "Following up on last week:\n- Send the launch email — Done (Sent Tuesday)\n- Fix Mailchimp access — No update yet",
+  it("keeps the default email closing when nothing is set", () => {
+    expect(toEmailText(makeContent(), context).endsWith("\n\nBest regards,")).toBe(true);
+  });
+
+  it("signs the email with the user's sign-off and name", () => {
+    expect(toEmailText(makeContent(), signed("Sam", "Thanks")).endsWith("\n\nThanks,\nSam")).toBe(
+      true,
     );
-    expect(text.indexOf("Following up")).toBeLessThan(text.indexOf("Completed this week"));
   });
 
-  it("uses status icons instead of bullets in Slack", () => {
-    const text = toSlackText(content, context);
-    expect(text).toContain("*Following up on last week*\n✅ Send the launch email — Sent Tuesday");
-    expect(text).toContain("▫️ Fix Mailchimp access");
+  it("uses the default sign-off above the name when only a name is set", () => {
+    expect(closingLines(signed("Sam", null), "Best regards")).toEqual(["Best regards,", "Sam"]);
   });
 
-  it("omits the section when there is nothing to follow up", () => {
-    expect(toEmailText(makeContent(), context)).not.toContain("Following up");
+  it("doesn't add a comma after a sign-off that ends in punctuation", () => {
+    expect(closingLines(signed(null, "Cheers!"), "Best regards")).toEqual(["Cheers!"]);
+  });
+
+  it("leaves Slack unsigned until the user sets a name or sign-off", () => {
+    expect(toSlackText(makeContent(), context)).not.toMatch(/Best regards/);
+    expect(toSlackText(makeContent(), signed("Sam", "Thanks")).endsWith("\n\nThanks,\nSam")).toBe(
+      true,
+    );
+  });
+
+  it("treats blank values as unset", () => {
+    expect(closingLines(signed("  ", "  "), null)).toEqual([]);
   });
 });

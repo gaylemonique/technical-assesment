@@ -64,11 +64,15 @@ export function UsageStatsView({ stats }: { stats: UsageStats }) {
   }
 
   return (
-    <dl className="grid gap-x-10 gap-y-0 sm:grid-cols-2">
+    // Same soft white surfaces as the rest of the app; three across once there's room.
+    <dl className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
       {buildMetrics(stats).map((metric) => (
-        <div key={metric.label} className="border-line border-t py-6">
+        <div
+          key={metric.label}
+          className="bg-surface rounded-lg border border-transparent p-4 shadow-[var(--shadow-soft)] sm:p-5"
+        >
           <dt className="text-ink-muted text-sm font-medium">{metric.label}</dt>
-          <dd className="text-ink mt-1 text-[2rem] leading-none font-semibold tracking-tight tabular-nums">
+          <dd className="text-ink mt-2 text-[2rem] leading-none font-semibold tracking-[-0.03em] tabular-nums">
             {metric.value}
           </dd>
           <dd className="text-ink-muted mt-2 max-w-sm text-sm">{metric.explanation}</dd>

@@ -1,19 +1,26 @@
 import "server-only";
 
-import Anthropic from "@anthropic-ai/sdk";
+import type Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 
-import { reportContentSchema, type ReportContent } from "@/features/reports/schemas";
+import {
+  generatedReportSchema,
+  type FollowUp,
+  type ReportContent,
+} from "@/features/reports/schemas";
 import { AppError } from "@/lib/action-result";
 import { serverEnv } from "@/lib/env";
 
 import { anthropicClient } from "./client";
+import { AI_UNAVAILABLE_MESSAGE, toAiError } from "./errors";
 import { buildReportMessages, REPORT_SYSTEM_PROMPT, type ReportPromptInput } from "./prompts";
 
 export type ReportGenerationInput = ReportPromptInput;
 
 export type ReportGenerationResult = {
   content: ReportContent;
+  /** Last week's commitments checked against the notes; empty without a previous report. */
+  followUps: FollowUp[];
   /** The model that actually served the request (may be a fallback model). */
   model: string;
   inputTokens: number;
@@ -35,8 +42,6 @@ const MAX_TOKENS = 16_000;
 // Retries the request on a substitute model server-side when the requested one declines.
 const FALLBACK_BETA = "server-side-fallback-2026-07-01";
 
-const UNAVAILABLE_MESSAGE = "The report writer is unavailable right now. Please try again shortly.";
-
 export async function generateReportContent(
   input: ReportGenerationInput,
   deps: ReportGeneratorDeps = {},
@@ -53,7 +58,7 @@ export async function generateReportContent(
       max_tokens: MAX_TOKENS,
       system: REPORT_SYSTEM_PROMPT,
       messages: buildReportMessages(input),
-      output_config: { effort: "medium", format: zodOutputFormat(reportContentSchema) },
+      output_config: { effort: "medium", format: zodOutputFormat(generatedReportSchema) },
       betas: [FALLBACK_BETA],
       fallbacks: "default",
     });
@@ -77,36 +82,17 @@ export async function generateReportContent(
       model: message.model,
       stopReason: message.stop_reason,
     });
-    throw new AppError("AI_UNAVAILABLE", UNAVAILABLE_MESSAGE);
+    throw new AppError("AI_UNAVAILABLE", AI_UNAVAILABLE_MESSAGE);
   }
 
+  const { followUps, ...content } = message.parsed_output;
   return {
-    content: message.parsed_output,
+    content,
+    // The model only gets commitments to check when there was a previous report.
+    followUps: input.previous?.commitments.length ? followUps : [],
     model: message.model,
     inputTokens: message.usage.input_tokens,
     outputTokens: message.usage.output_tokens,
     durationMs,
   };
-}
-
-/** Most specific first: RateLimitError and the rest all extend APIError/AnthropicError. */
-function toAiError(error: unknown): unknown {
-  if (error instanceof AppError) return error;
-
-  if (error instanceof Anthropic.RateLimitError) {
-    console.error("[ai] rate limited", error.message);
-    return new AppError("RATE_LIMITED", "Too many reports at once. Wait a minute and try again.", {
-      cause: error,
-    });
-  }
-  if (error instanceof Anthropic.AuthenticationError) {
-    console.error("[ai] authentication failed: check ANTHROPIC_API_KEY", error.message);
-    return new AppError("AI_UNAVAILABLE", UNAVAILABLE_MESSAGE, { cause: error });
-  }
-  if (error instanceof Anthropic.APIError || error instanceof Anthropic.AnthropicError) {
-    // Includes connection errors and structured-output validation failures.
-    console.error("[ai] request failed", error);
-    return new AppError("AI_UNAVAILABLE", UNAVAILABLE_MESSAGE, { cause: error });
-  }
-  return error;
 }

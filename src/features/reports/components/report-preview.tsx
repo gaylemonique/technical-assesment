@@ -70,7 +70,7 @@ export function ReportPreview({ reportId, content, context, onCopied }: ReportPr
                 className={cn(
                   "focus-ring pressable hit-area rounded-full border px-3 py-1 text-sm font-medium",
                   selected
-                    ? "border-ink bg-ink text-white"
+                    ? "border-ink bg-ink text-accent-ink"
                     : "border-line-strong text-ink-muted hover:text-ink",
                 )}
               >
@@ -100,8 +100,8 @@ export function ReportPreview({ reportId, content, context, onCopied }: ReportPr
               // The transparent border is what forced-colors mode draws once it drops the shadow.
               "border border-transparent shadow-[var(--shadow-float)]",
               format === "email"
-                ? "font-serif text-[1.0625rem] leading-[1.65]"
-                : "font-sans text-[0.9375rem] leading-relaxed",
+                ? "font-serif text-[1.0625rem] leading-[1.7] [hanging-punctuation:first] sm:text-[1.125rem]"
+                : "font-sans leading-relaxed",
             )}
           >
             {text}

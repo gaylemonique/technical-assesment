@@ -52,12 +52,18 @@ export function ReportEditorSkeleton() {
 
 export function UsageStatsSkeleton() {
   return (
-    <LoadingRegion label="Loading insights" className="grid gap-x-10 sm:grid-cols-2">
-      {Array.from({ length: 4 }, (_, index) => (
-        <div key={index} className="border-line space-y-2 border-t py-6">
+    <LoadingRegion
+      label="Loading insights"
+      className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3"
+    >
+      {Array.from({ length: 5 }, (_, index) => (
+        <div
+          key={index}
+          className="bg-surface space-y-3 rounded-lg border border-transparent p-4 shadow-[var(--shadow-soft)] sm:p-5"
+        >
           <Skeleton className="h-4 w-32" />
-          <Skeleton className="h-9 w-20" />
-          <Skeleton className="h-4 w-64" />
+          <Skeleton className="h-8 w-20" />
+          <Skeleton className="h-4 w-full max-w-56" />
         </div>
       ))}
     </LoadingRegion>

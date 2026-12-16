@@ -1,4 +1,4 @@
-import { reportContentSchema, type FollowUpStatus, type ReportContent } from "./schemas";
+import { reportContentSchema, type ReportContent } from "./schemas";
 
 /**
  * The editor works on a looser "draft" shape than ReportContent: list items
@@ -9,12 +9,6 @@ import { reportContentSchema, type FollowUpStatus, type ReportContent } from "./
 
 export type DraftItem = { id: string; text: string };
 export type DraftBlocker = { id: string; issue: string; ask: string };
-export type DraftFollowUp = {
-  id: string;
-  commitment: string;
-  status: FollowUpStatus;
-  note: string;
-};
 
 export type ReportDraft = {
   subject: string;
@@ -23,7 +17,6 @@ export type ReportDraft = {
   inProgress: DraftItem[];
   nextWeek: DraftItem[];
   blockers: DraftBlocker[];
-  followUps: DraftFollowUp[];
   /** Raw text of the hours input; "" means not reported. */
   hours: string;
 };
@@ -49,12 +42,6 @@ export function toDraft(content: ReportContent): ReportDraft {
       issue: blocker.issue,
       ask: blocker.ask ?? "",
     })),
-    followUps: content.followUps.map((item) => ({
-      id: newDraftId(),
-      commitment: item.commitment,
-      status: item.status,
-      note: item.note ?? "",
-    })),
     hours: content.hoursWorked === null ? "" : String(content.hoursWorked),
   };
 }
@@ -74,13 +61,6 @@ export function fromDraft(draft: ReportDraft): ReportContent {
       .map((blocker) => ({ issue: blocker.issue.trim(), ask: blocker.ask.trim() || null }))
       .filter((blocker) => blocker.issue.length > 0),
     hoursWorked: hours === "" ? null : Number(hours),
-    followUps: draft.followUps
-      .map((item) => ({
-        commitment: item.commitment.trim(),
-        status: item.status,
-        note: item.note.trim() || null,
-      }))
-      .filter((item) => item.commitment.length > 0),
   };
 }
 
@@ -95,7 +75,6 @@ const FIELD_LABELS: Record<string, string> = {
   nextWeek: "Next week",
   blockers: "Blockers",
   hoursWorked: "Hours",
-  followUps: "Follow-ups",
 };
 
 export function validateDraft(draft: ReportDraft): DraftValidation {

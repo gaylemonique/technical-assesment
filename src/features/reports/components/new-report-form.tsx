@@ -14,10 +14,17 @@ import type { ActionError } from "@/lib/action-result";
 import { cn } from "@/lib/utils";
 
 import { generateReportAction } from "../actions";
-import { mondayOf } from "../dates";
+import { latestWorkday, mondayOf } from "../dates";
+import { KIND_OPTIONS } from "../kinds";
 import { SAMPLE_NOTES } from "../sample-notes";
-import { generateReportInputSchema, RAW_NOTES_MAX, type ReportTone } from "../schemas";
+import {
+  generateReportInputSchema,
+  RAW_NOTES_MAX,
+  type ReportKind,
+  type ReportTone,
+} from "../schemas";
 import { TONE_OPTIONS } from "../tones";
+import { DayStepper } from "./day-stepper";
 import { WeekStepper } from "./week-stepper";
 
 const NOTES_MIN = 20;
@@ -46,14 +53,17 @@ export function NewReportForm({
   const [newClientName, setNewClientName] = useState("");
   const [clientNameError, setClientNameError] = useState<string | null>(null);
   const [tone, setTone] = useState<ReportTone>(clients[0]?.tone ?? "friendly");
+  const [kind, setKind] = useState<ReportKind>(clients[0]?.reportKind ?? "weekly");
+  // Each picker keeps its own position, so switching kinds back and forth doesn't lose it.
   const [weekStart, setWeekStart] = useState(() => mondayOf(new Date()));
+  const [day, setDay] = useState(() => latestWorkday(new Date()));
   const [rawNotes, setRawNotes] = useState(initialNotes);
   const [notesTouched, setNotesTouched] = useState(false);
   const [error, setError] = useState<ActionError | null>(null);
   const [isPending, startTransition] = useTransition();
 
   const needsClient = allClients.length === 0;
-  const values = { clientId, weekStart, rawNotes, tone };
+  const values = { clientId, kind, reportDate: kind === "daily" ? day : weekStart, rawNotes, tone };
   const trimmedClientName = newClientName.trim();
   const isValid =
     draftSchema.safeParse(values).success &&
@@ -84,7 +94,10 @@ export function NewReportForm({
   function handleClientChange(nextId: string) {
     setClientId(nextId);
     const client = allClients.find((item) => item.id === nextId);
-    if (client) setTone(client.tone);
+    if (client) {
+      setTone(client.tone);
+      setKind(client.reportKind);
+    }
   }
 
   function generate() {
@@ -98,6 +111,7 @@ export function NewReportForm({
           name: trimmedClientName,
           contactName: "",
           tone,
+          reportKind: kind,
           styleNotes: "",
         });
         if (!created.ok) {
@@ -135,6 +149,14 @@ export function NewReportForm({
 
   return (
     <form onSubmit={handleSubmit} noValidate aria-describedby={ids.status} className="space-y-5">
+      <SegmentedControl
+        legend="Report"
+        options={KIND_OPTIONS}
+        value={kind}
+        onChange={setKind}
+        disabled={isPending}
+      />
+
       <div className="grid gap-4 sm:grid-cols-2">
         {needsClient ? (
           <div className="space-y-1.5">
@@ -181,18 +203,30 @@ export function NewReportForm({
             </FieldHint>
           </div>
         )}
-        <WeekStepper
-          labelId={ids.week}
-          hintId={ids.weekHint}
-          weekStart={weekStart}
-          onChange={setWeekStart}
-          disabled={isPending}
-        />
+        {kind === "daily" ? (
+          <DayStepper
+            labelId={ids.week}
+            hintId={ids.weekHint}
+            date={day}
+            onChange={setDay}
+            disabled={isPending}
+          />
+        ) : (
+          <WeekStepper
+            labelId={ids.week}
+            hintId={ids.weekHint}
+            weekStart={weekStart}
+            onChange={setWeekStart}
+            disabled={isPending}
+          />
+        )}
       </div>
 
       <div className="space-y-1.5">
         <div className="flex items-baseline justify-between gap-4">
-          <Label htmlFor={ids.notes}>This week&apos;s notes</Label>
+          <Label htmlFor={ids.notes}>
+            {kind === "daily" ? "Today's notes" : "This week's notes"}
+          </Label>
           <button
             type="button"
             onClick={() => {
@@ -200,7 +234,7 @@ export function NewReportForm({
               setNotesTouched(true);
             }}
             disabled={isPending}
-            className="focus-ring hit-area text-accent shrink-0 rounded-sm text-sm font-medium whitespace-nowrap underline-offset-2 hover:underline disabled:opacity-50"
+            className="focus-ring hit-area text-ink decoration-ink/30 hover:decoration-ink shrink-0 rounded-sm text-sm font-medium whitespace-nowrap underline underline-offset-2 disabled:opacity-50"
           >
             Paste sample notes
           </button>
@@ -215,7 +249,7 @@ export function NewReportForm({
           placeholder={
             "Paste your notes as they are: bullet points, Slack snippets, half sentences.\n\nmon - inbox zero, booked Dana for the podcast\ntue - newsletter draft sent for review…"
           }
-          className="min-h-48 resize-y font-[inherit] text-[0.9375rem] sm:min-h-64"
+          className="min-h-48 resize-y font-[inherit] sm:min-h-64"
           aria-invalid={notesError ? true : undefined}
           aria-describedby={notesError ? `${ids.notesCount} ${ids.notesError}` : ids.notesCount}
           disabled={isPending}
@@ -226,7 +260,7 @@ export function NewReportForm({
             id={ids.notesCount}
             className={cn(
               "ml-auto text-sm tabular-nums",
-              notesLength > RAW_NOTES_MAX ? "text-danger font-medium" : "text-ink-muted",
+              notesLength > RAW_NOTES_MAX ? "text-error font-medium" : "text-ink-muted",
             )}
           >
             {notesLength.toLocaleString("en-US")} / {RAW_NOTES_MAX.toLocaleString("en-US")}

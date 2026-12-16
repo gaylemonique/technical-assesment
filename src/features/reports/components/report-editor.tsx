@@ -22,23 +22,28 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 import { cn } from "@/lib/utils";
 
 import { deleteReportAction, regenerateReportAction, updateReportContentAction } from "../actions";
-import { formatDuration, formatWeekRange } from "../dates";
-import { sameContent, toDraft, validateDraft, type ReportDraft } from "../draft";
+import { formatDuration, formatReportPeriod } from "../dates";
+import { kindWording } from "../kinds";
+import { newDraftId, sameContent, toDraft, validateDraft, type ReportDraft } from "../draft";
 import type { Report, ReportContent, ReportTone } from "../schemas";
 import { TONE_OPTIONS } from "../tones";
 import { BlockersEditor } from "./blockers-editor";
-import { FollowUpsEditor } from "./follow-ups-editor";
+import { FollowUpsPanel } from "./follow-ups-panel";
 import { ListEditor } from "./list-editor";
+import type { RenderContext } from "../format";
 import { ReportPreview } from "./report-preview";
 
 const AUTOSAVE_DELAY_MS = 1500;
+const NEXT_WEEK_MAX = 20;
 
 type ReportEditorProps = {
   report: Report;
   contactName: string | null;
+  /** The VA's name and sign-off from Settings, closing the copied text. */
+  sender?: RenderContext["sender"];
 };
 
-export function ReportEditor({ report: initialReport, contactName }: ReportEditorProps) {
+export function ReportEditor({ report: initialReport, contactName, sender }: ReportEditorProps) {
   const id = useId();
   const router = useRouter();
 
@@ -68,6 +73,12 @@ export function ReportEditor({ report: initialReport, contactName }: ReportEdito
     setDraft((current) => ({ ...current, ...patch }));
     setSaveError(null);
     setNotice(null);
+  }
+
+  function addToNextWeek(item: string) {
+    if (draft.nextWeek.length >= NEXT_WEEK_MAX) return;
+    editDraft({ nextWeek: [...draft.nextWeek, { id: newDraftId(), text: item }] });
+    setNotice(`Added to ${wording.next.toLowerCase()}: ${item}`);
   }
 
   function save() {
@@ -159,13 +170,15 @@ export function ReportEditor({ report: initialReport, contactName }: ReportEdito
   const status = isSaving
     ? { text: "Saving…", tone: "text-ink-muted" }
     : saveError
-      ? { text: `Not saved: ${saveError}`, tone: "text-danger" }
+      ? { text: `Not saved: ${saveError}`, tone: "text-error" }
       : dirty && !validation.ok
         ? { text: "Not saved yet: fix the issues below.", tone: "text-warning" }
         : dirty
           ? { text: "Unsaved changes", tone: "text-warning" }
           : { text: "All changes saved", tone: "text-ink-muted" };
 
+  const wording = kindWording(report.kind);
+  const period = formatReportPeriod(report);
   const subjectEmpty = draft.subject.trim() === "";
   const summaryEmpty = draft.summary.trim() === "";
 
@@ -181,8 +194,10 @@ export function ReportEditor({ report: initialReport, contactName }: ReportEdito
 
       <header className="mt-3 mb-6 flex flex-col gap-3 sm:mb-8 lg:flex-row lg:items-end lg:justify-between">
         <div className="space-y-2">
-          <h1 className="text-title font-semibold sm:text-[1.875rem]">{report.clientName}</h1>
-          <p className="text-ink-muted">Week of {formatWeekRange(report.weekStart)}</p>
+          <h1 className="text-ink text-title">{report.clientName}</h1>
+          <p className="text-ink-muted">
+            {report.kind === "daily" ? `Daily update for ${period}` : `Week of ${period}`}
+          </p>
           <div className="flex flex-wrap gap-2">
             <Badge>Drafted in {formatDuration(report.generationMs)}</Badge>
             {copied ? <Badge tone="accent">Copied</Badge> : <Badge>Not copied yet</Badge>}
@@ -259,10 +274,6 @@ export function ReportEditor({ report: initialReport, contactName }: ReportEdito
             />
           </div>
 
-          <FollowUpsEditor
-            followUps={draft.followUps}
-            onChange={(followUps) => editDraft({ followUps })}
-          />
           <ListEditor
             label="Accomplishments"
             itemName="accomplishment"
@@ -280,8 +291,8 @@ export function ReportEditor({ report: initialReport, contactName }: ReportEdito
             onChange={(blockers) => editDraft({ blockers })}
           />
           <ListEditor
-            label="Next week"
-            itemName="next-week item"
+            label={wording.next}
+            itemName={report.kind === "daily" ? "item for tomorrow" : "next-week item"}
             items={draft.nextWeek}
             onChange={(nextWeek) => editDraft({ nextWeek })}
           />
@@ -309,11 +320,20 @@ export function ReportEditor({ report: initialReport, contactName }: ReportEdito
           <ReportPreview
             reportId={report.id}
             content={content}
-            context={{ clientName: report.clientName, contactName, weekStart: report.weekStart }}
+            context={{ clientName: report.clientName, contactName, kind: report.kind, sender }}
             onCopied={() => {
               setCopied(true);
               save();
             }}
+          />
+
+          <FollowUpsPanel
+            followUps={report.followUps}
+            kind={report.kind}
+            clientName={report.clientName}
+            nextWeek={draft.nextWeek.map((entry) => entry.text)}
+            onAddToNextWeek={addToNextWeek}
+            canAdd={draft.nextWeek.length < NEXT_WEEK_MAX}
           />
 
           <details className="group border-line border-t">
@@ -375,7 +395,7 @@ export function ReportEditor({ report: initialReport, contactName }: ReportEdito
         error={deleteError}
         destructive
         title="Delete this report?"
-        description={`The ${report.clientName} report for ${formatWeekRange(report.weekStart)} will be gone for good, along with its original notes.`}
+        description={`The ${report.clientName} report for ${period} will be gone for good, along with its original notes.`}
         confirmLabel="Delete report"
       />
     </div>

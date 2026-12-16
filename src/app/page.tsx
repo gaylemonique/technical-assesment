@@ -1,9 +1,11 @@
+import { cookies } from "next/headers";
 import { Suspense } from "react";
 
 import { PageHeader } from "@/components/layout/page-header";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { listClients } from "@/features/clients/queries";
+import { shouldShowWelcome, WELCOME_COOKIE } from "@/features/onboarding/welcome";
 import { HowItWorks } from "@/features/reports/components/how-it-works";
 import { NewReportForm } from "@/features/reports/components/new-report-form";
 import { NewReportFormSkeleton } from "@/features/reports/components/skeletons";
@@ -20,12 +22,24 @@ export default function HomePage({ searchParams }: PageProps<"/">) {
 }
 
 async function HomeLoader({ searchParams }: Pick<PageProps<"/">, "searchParams">) {
-  const [params, supabase] = await Promise.all([searchParams, createSupabaseServerClient()]);
+  const [params, cookieStore, supabase] = await Promise.all([
+    searchParams,
+    cookies(),
+    createSupabaseServerClient(),
+  ]);
   const clients = await listClients(supabase);
 
-  // Every report belongs to a client, so no clients means a brand-new user.
-  // "?start" is how they leave the welcome screen without saving anything yet.
-  if (clients.length === 0 && params.start === undefined) return <Welcome />;
+  // The welcome screen opens each visit (see features/onboarding/welcome.ts).
+  if (
+    shouldShowWelcome({
+      welcomedThisSession: cookieStore.has(WELCOME_COOKIE),
+      startParam: params.start,
+      welcomeParam: params.welcome,
+    })
+  ) {
+    // Every report belongs to a client, so having clients means a returning user.
+    return <Welcome returning={clients.length > 0} />;
+  }
 
   return (
     <div>

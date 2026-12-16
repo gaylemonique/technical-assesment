@@ -17,6 +17,7 @@ export type Database = {
           created_at: string;
           id: string;
           name: string;
+          report_kind: Database["public"]["Enums"]["report_kind"];
           style_notes: string | null;
           tone: Database["public"]["Enums"]["report_tone"];
           updated_at: string;
@@ -28,6 +29,7 @@ export type Database = {
           created_at?: string;
           id?: string;
           name: string;
+          report_kind?: Database["public"]["Enums"]["report_kind"];
           style_notes?: string | null;
           tone?: Database["public"]["Enums"]["report_tone"];
           updated_at?: string;
@@ -38,6 +40,7 @@ export type Database = {
           created_at?: string;
           id?: string;
           name?: string;
+          report_kind?: Database["public"]["Enums"]["report_kind"];
           style_notes?: string | null;
           tone?: Database["public"]["Enums"]["report_tone"];
           updated_at?: string;
@@ -87,13 +90,16 @@ export type Database = {
           copied_at: string | null;
           created_at: string;
           final_content: NonNullable<Json>;
+          follow_ups: NonNullable<Json>;
           generated_content: NonNullable<Json>;
           generation_ms: number;
           id: string;
           input_tokens: number;
+          kind: Database["public"]["Enums"]["report_kind"];
           model: string;
           output_tokens: number;
           raw_notes: string;
+          report_date: string;
           tone: Database["public"]["Enums"]["report_tone"];
           updated_at: string;
           user_id: string;
@@ -105,13 +111,16 @@ export type Database = {
           copied_at?: string | null;
           created_at?: string;
           final_content: NonNullable<Json>;
+          follow_ups?: NonNullable<Json>;
           generated_content: NonNullable<Json>;
           generation_ms: number;
           id?: string;
           input_tokens?: number;
+          kind?: Database["public"]["Enums"]["report_kind"];
           model: string;
           output_tokens?: number;
           raw_notes: string;
+          report_date: string;
           tone: Database["public"]["Enums"]["report_tone"];
           updated_at?: string;
           user_id?: string;
@@ -122,13 +131,16 @@ export type Database = {
           copied_at?: string | null;
           created_at?: string;
           final_content?: NonNullable<Json>;
+          follow_ups?: NonNullable<Json>;
           generated_content?: NonNullable<Json>;
           generation_ms?: number;
           id?: string;
           input_tokens?: number;
+          kind?: Database["public"]["Enums"]["report_kind"];
           model?: string;
           output_tokens?: number;
           raw_notes?: string;
+          report_date?: string;
           tone?: Database["public"]["Enums"]["report_tone"];
           updated_at?: string;
           user_id?: string;
@@ -144,6 +156,43 @@ export type Database = {
           },
         ];
       };
+      user_settings: {
+        Row: {
+          created_at: string;
+          density: Database["public"]["Enums"]["density"];
+          display_name: string | null;
+          reduce_motion: boolean;
+          sign_off: string | null;
+          text_size: Database["public"]["Enums"]["text_size"];
+          theme: Database["public"]["Enums"]["app_theme"];
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          density?: Database["public"]["Enums"]["density"];
+          display_name?: string | null;
+          reduce_motion?: boolean;
+          sign_off?: string | null;
+          text_size?: Database["public"]["Enums"]["text_size"];
+          theme?: Database["public"]["Enums"]["app_theme"];
+          updated_at?: string;
+          user_id?: string;
+        };
+        Update: {
+          created_at?: string;
+          density?: Database["public"]["Enums"]["density"];
+          display_name?: string | null;
+          reduce_motion?: boolean;
+          sign_off?: string | null;
+          text_size?: Database["public"]["Enums"]["text_size"];
+          theme?: Database["public"]["Enums"]["app_theme"];
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       [_ in never]: never;
@@ -152,8 +201,12 @@ export type Database = {
       [_ in never]: never;
     };
     Enums: {
+      app_theme: "system" | "light" | "dark";
+      density: "compact" | "comfortable";
       report_event_type: "generated" | "regenerated" | "edited" | "copied";
+      report_kind: "weekly" | "daily";
       report_tone: "formal" | "friendly" | "concise";
+      text_size: "standard" | "large";
     };
     CompositeTypes: {
       [_ in never]: never;
