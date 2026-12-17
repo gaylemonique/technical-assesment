@@ -74,27 +74,32 @@ export function WeekPrep({
       answers.some((answer) => answer.trim() !== ""));
 
   return (
+    // The one tinted panel on the form: ballpoint-blue paper, so the agent step
+    // reads as its own thing between the report details and the notes.
     <section
       aria-labelledby={`${id}-title`}
-      className="border-line bg-surface-muted/60 space-y-4 rounded-lg border p-4"
+      className="border-accent/35 bg-accent-soft space-y-4 rounded-lg border p-4 sm:p-6"
     >
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="space-y-1">
-          <h3 id={`${id}-title`} className="text-ink flex items-center gap-2 font-semibold">
-            <ListChecks aria-hidden className="size-4" />
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+        <div className="space-y-1.5">
+          <h3
+            id={`${id}-title`}
+            className="font-display text-ink text-figure flex items-center gap-2.5"
+          >
+            <ListChecks aria-hidden className="text-accent size-6 shrink-0" strokeWidth={1.75} />
             Friday check
           </h3>
-          <p className="text-ink-muted max-w-prose text-sm">
+          <p className="text-ink max-w-prose text-sm">
             An agent reads this week&apos;s dailies, what last week&apos;s report promised and the
             client&apos;s style notes, then asks about anything missing before you write.
           </p>
         </div>
         <Button
-          variant="secondary"
-          size="sm"
+          variant={plan ? "secondary" : "primary"}
           onClick={check}
           loading={isPending}
           disabled={disabled}
+          className="sm:min-w-40"
         >
           {isPending ? "Checking…" : plan ? "Check again" : "Check my week"}
         </Button>
@@ -102,7 +107,7 @@ export function WeekPrep({
 
       <div aria-live="polite" className="space-y-4">
         {isPending && (
-          <ul className="text-ink-muted space-y-1.5 text-sm">
+          <ul className="text-ink space-y-1.5 font-mono text-[0.8125rem]">
             {WORKING_STEPS.map((step) => (
               <li key={step} className="fade-in">
                 {step}…
@@ -118,8 +123,11 @@ export function WeekPrep({
         )}
 
         {plan && !isPending && (
-          <div className="fade-in space-y-4">
-            <ol aria-label="What the agent looked at" className="space-y-1.5 text-sm">
+          <div className="fade-in border-accent/25 space-y-4 border-t pt-4">
+            <ol
+              aria-label="What the agent looked at"
+              className="space-y-1.5 font-mono text-[0.8125rem]"
+            >
               {plan.steps.map((step) => (
                 <li key={step.tool} className="text-ink flex items-center gap-2">
                   <Check aria-hidden className="text-accent size-4 shrink-0" />
@@ -127,17 +135,22 @@ export function WeekPrep({
                 </li>
               ))}
             </ol>
-            <p className="text-ink text-sm">{plan.summary}</p>
+            <p className="text-ink font-serif text-[1.0625rem] leading-[1.55]">{plan.summary}</p>
 
             {plan.questions.length > 0 ? (
               <div className="space-y-3">
-                <p className="text-ink text-sm font-medium">
-                  {plan.questions.length === 1
-                    ? "One thing your client may ask about:"
-                    : `${plan.questions.length} things your client may ask about:`}
+                <p className="text-sm font-semibold">
+                  <span className="marked">
+                    {plan.questions.length === 1
+                      ? "One thing your client may ask about:"
+                      : `${plan.questions.length} things your client may ask about:`}
+                  </span>
                 </p>
                 {plan.questions.map((item, index) => (
-                  <div key={item.question} className="space-y-1.5">
+                  <div
+                    key={item.question}
+                    className="bg-surface space-y-1.5 rounded-md p-4 shadow-[var(--shadow-soft)]"
+                  >
                     <Label htmlFor={`${id}-answer-${index}`}>{item.question}</Label>
                     <FieldHint id={`${id}-reason-${index}`}>{item.reason}</FieldHint>
                     <Input
@@ -158,18 +171,14 @@ export function WeekPrep({
                 ))}
               </div>
             ) : (
-              <p className="text-ink-muted text-sm">Nothing missing for this week.</p>
+              <p className="text-ink text-sm font-semibold">Nothing missing for this week.</p>
             )}
 
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-              <Button
-                size="sm"
-                onClick={apply}
-                disabled={disabled || !hasSomethingToAdd || applied}
-              >
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+              <Button onClick={apply} disabled={disabled || !hasSomethingToAdd || applied}>
                 Add to my notes
               </Button>
-              <p className="text-ink-muted text-sm">
+              <p className="text-ink text-sm">
                 {applied
                   ? "Added. Review your notes, then generate the report."
                   : plan.days > 0
