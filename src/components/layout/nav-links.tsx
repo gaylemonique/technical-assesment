@@ -59,6 +59,7 @@ export function NavLinks({ pathname }: { pathname: string | null }) {
       indicator.style.width = `${link.offsetWidth}px`;
       indicator.style.transform = `translateX(${x}px)`;
       indicator.style.opacity = "1";
+      list.dataset.placed = "";
       if (!placedRef.current) {
         void indicator.offsetWidth; // commit the jump before re-enabling transitions
         indicator.style.transition = "";
@@ -100,7 +101,11 @@ export function NavLinks({ pathname }: { pathname: string | null }) {
               onClick={(event) => handleClick(event, item.href)}
               className={cn(
                 "focus-ring pressable hit-area relative block rounded-full px-1.5 py-1.5 text-center text-sm font-medium whitespace-nowrap sm:px-3.5",
-                shown ? "text-accent-ink" : "text-ink-muted hover:text-ink hover:bg-ink/[0.05]",
+                // Until the sliding indicator is placed (before scripts load), the
+                // current link carries its own pill so its light text stays readable.
+                shown
+                  ? "text-accent-ink bg-accent in-data-placed:bg-transparent"
+                  : "text-ink-muted hover:text-ink hover:bg-ink/[0.05]",
               )}
             >
               <PendingShimmer tone={shown ? "light" : "muted"} />
