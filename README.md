@@ -36,6 +36,12 @@ For how the code is organized and the rules for changing it, see [AGENTS.md](AGE
 
 ## What makes it more than a prompt
 
+- **Friday check (an agent).** Before a weekly is written, Claude runs a tool-use loop
+  over your own data: it reads the week's daily updates, what last week's report
+  promised and the client's style notes, then asks you up to three questions about
+  gaps the client would notice ("Did the homepage copy go to Dana?"). Your answers and
+  the dailies go into the notes before the report is drafted. A chat prompt can't do
+  this: it doesn't know what you promised last week.
 - **Commitments check.** Each report reads what the previous one promised (next
   steps, work in progress, open blockers) and marks every item done, in progress or
   not mentioned, quoting your notes as evidence. Anything you forgot is one click

@@ -8,6 +8,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { FieldError, FieldHint, Input, Label, Select, Textarea } from "@/components/ui/field";
 import { SegmentedControl } from "@/components/ui/segmented-control";
+import { WeekPrep } from "@/features/agent/components/week-prep";
 import { createClientAction } from "@/features/clients/actions";
 import type { Client } from "@/features/clients/schemas";
 import { createProjectAction } from "@/features/projects/actions";
@@ -373,6 +374,21 @@ export function NewReportForm({
           </div>
         )}
       </div>
+
+      {canUseDailies && (
+        <WeekPrep
+          key={`${clientId}:${values.projectId ?? "none"}:${weekStart}`}
+          clientId={clientId}
+          projectId={values.projectId}
+          weekStart={weekStart}
+          notes={rawNotes}
+          disabled={isPending}
+          onApply={(notes) => {
+            setRawNotes(notes);
+            setNotesTouched(true);
+          }}
+        />
+      )}
 
       <div className="space-y-1.5">
         <div className="flex items-baseline justify-between gap-4">
