@@ -78,7 +78,7 @@ export function WeekPrep({
     // the page, so the agent step reads before the notes field below it.
     <section
       aria-labelledby={`${id}-title`}
-      className="bg-surface space-y-4 rounded-lg border border-transparent p-4 shadow-[var(--shadow-float)] sm:p-5"
+      className="bg-surface rounded-lg border border-transparent p-4 shadow-[var(--shadow-float)] sm:p-5"
     >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex gap-3.5">
@@ -99,8 +99,9 @@ export function WeekPrep({
             </p>
           </div>
         </div>
+        {/* Filled until the week has been checked: on a weekly, this is the first step. */}
         <Button
-          variant="secondary"
+          variant={plan ? "secondary" : "primary"}
           onClick={check}
           loading={isPending}
           disabled={disabled}
@@ -110,7 +111,7 @@ export function WeekPrep({
         </Button>
       </div>
 
-      <div aria-live="polite" className="space-y-4">
+      <div aria-live="polite" className="space-y-4 not-empty:mt-4">
         {isPending && (
           <ul className="text-ink-muted stagger-in space-y-1.5 text-sm">
             {WORKING_STEPS.map((step) => (

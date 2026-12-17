@@ -88,7 +88,13 @@ export function FollowUpsPanel({
         </p>
       </div>
 
-      <ul className="divide-line divide-y px-4 py-1 sm:px-6">
+      {/* A long list scrolls inside the panel, so the report below stays in reach.
+          Focusable, so the keyboard can scroll it even when every row is done. */}
+      <ul
+        tabIndex={0}
+        aria-labelledby={headingId}
+        className="focus-ring divide-line max-h-[22rem] divide-y overflow-y-auto overscroll-contain rounded-lg px-4 py-1 sm:px-6"
+      >
         {sortFollowUps(followUps).map((followUp) => {
           const status = STATUS[followUp.status];
           const Icon = status.icon;
