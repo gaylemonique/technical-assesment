@@ -50,10 +50,14 @@ export function ReportPreview({ reportId, content, context, onCopied }: ReportPr
   return (
     <section aria-labelledby={`${id}-heading`} className="space-y-3">
       <div className="flex items-center justify-between gap-4">
-        <h2 id={`${id}-heading`} className="text-ink text-sm font-semibold">
+        <h2 id={`${id}-heading`} className="text-ink text-section">
           Preview
         </h2>
-        <div role="tablist" aria-label="Format" className="flex gap-1">
+        <div
+          role="tablist"
+          aria-label="Format"
+          className="border-line-input bg-surface flex gap-0.5 rounded-md border p-0.5"
+        >
           {TABS.map((tab) => {
             const selected = tab.format === format;
             return (
@@ -68,10 +72,10 @@ export function ReportPreview({ reportId, content, context, onCopied }: ReportPr
                 onClick={() => setFormat(tab.format)}
                 onKeyDown={handleKeyDown}
                 className={cn(
-                  "focus-ring pressable hit-area rounded-full border px-3 py-1 text-sm font-medium",
+                  "focus-ring pressable hit-area rounded-sm px-3 py-1 text-sm font-semibold",
                   selected
-                    ? "border-accent bg-accent text-accent-ink"
-                    : "border-line-strong text-ink-muted hover:text-ink",
+                    ? "bg-accent text-accent-ink"
+                    : "text-ink-muted hover:text-ink hover:bg-ink/[0.06]",
                 )}
               >
                 {tab.label}
@@ -86,17 +90,17 @@ export function ReportPreview({ reportId, content, context, onCopied }: ReportPr
         role="tabpanel"
         aria-labelledby={`${id}-tab-${format}`}
         tabIndex={0}
-        // Concentric corners: the well's radius is the sheet's 8px plus its padding.
-        className="focus-ring bg-surface-muted rounded-[22px] p-2.5 sm:rounded-[24px] sm:p-3"
+        // No well: the sheet lies straight on the desk, like the letter it becomes.
+        className="focus-ring rounded-sm"
       >
         {text === null ? (
-          <p className="text-ink-muted bg-surface rounded-md p-6 text-sm">
+          <p className="text-ink-muted bg-surface rounded-sm p-6 text-sm shadow-[var(--shadow-soft)]">
             The preview isn&apos;t available right now. Your edits are still saved.
           </p>
         ) : (
           <pre
             className={cn(
-              "text-ink bg-surface max-h-[34rem] overflow-auto rounded-md px-6 py-7 break-words whitespace-pre-wrap sm:px-8",
+              "text-ink bg-surface max-h-[36rem] overflow-auto rounded-sm px-6 py-7 break-words whitespace-pre-wrap sm:px-9 sm:py-9",
               // The transparent border is what forced-colors mode draws once it drops the shadow.
               "border border-transparent shadow-[var(--shadow-float)]",
               format === "email"

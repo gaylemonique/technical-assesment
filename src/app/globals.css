@@ -159,12 +159,13 @@
 }
 
 /*
- * The yellow pad. Put `pad` on any block of raw notes (the notes textarea, the
+ * The yellow pad (unlayered on purpose, so it overrides the field primitives'
+ * own background and padding). Put `pad` on any block of raw notes (the notes textarea, the
  * "Original notes" drawer, the welcome demo): mono type on ruled yellow paper
  * with a red margin. Rules follow the line height, so they hold at every text
  * size, and scroll with the text.
  */
-@utility pad {
+.pad {
   --pad-line: 1.75em;
   --pad-inset: 2.75em;
   background-color: var(--pad);
@@ -197,7 +198,7 @@
 }
 
 /* Highlighter stroke behind inline text: slightly uneven ends, like a real marker pass. */
-@utility marked {
+.marked {
   background: var(--mark);
   color: var(--mark-ink);
   padding: 0.05em 0.3em;
