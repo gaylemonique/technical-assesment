@@ -27,7 +27,7 @@ export const metadata: Metadata = {
     template: "%s | Weekwrap",
   },
   description:
-    "For Filipino virtual assistants: turn messy notes into a client-ready EOW or EOD report for your overseas client, then copy it as an email or Slack message.",
+    "For Filipino virtual assistants supporting US founders and small businesses: turn messy notes into a client-ready EOW or EOD report, then copy it as an email or Slack message.",
   applicationName: "Weekwrap",
 };
 

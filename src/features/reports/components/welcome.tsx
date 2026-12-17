@@ -14,12 +14,12 @@ export function Welcome({ returning = false }: { returning?: boolean }) {
     <section aria-labelledby="welcome-title" className="sm:pt-10">
       <div className="max-w-[40rem]">
         <p className="text-accent mb-3 text-sm font-medium">
-          {returning ? "Welcome back" : "For Filipino VAs with overseas clients"}
+          {returning ? "Welcome back" : "For Filipino VAs supporting US small businesses"}
         </p>
         <RotatingHeadline id="welcome-title" className="text-ink text-display" />
         <p className="text-ink-muted text-lead max-w-intro mt-5">
           Paste the notes you kept today or this week. Weekwrap turns them into a clear EOW or EOD
-          report your overseas client can read at a glance when their day starts, ready to send by
+          report your US client can read at a glance when their day starts, ready to send by
           email or Slack.
         </p>
         <div className="mt-10 flex flex-col gap-3 sm:flex-row sm:items-center">

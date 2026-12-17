@@ -7,17 +7,17 @@ code is organized and the rules for changing it.
 ## What this is
 
 **Weekwrap** turns a Filipino virtual assistant's messy notes into the client-ready
-report they send to an overseas client: a weekly end-of-week (EOW) report or a daily
+report they send to a US client (a solo founder, coach or small-business owner): a weekly end-of-week (EOW) report or a daily
 end-of-day (EOD) update, for a client or one of the client's projects. Paste notes → Claude returns a structured report and checks last time's
 commitments → edit inline → copy as email or Slack text, signed from Settings.
 Usage events feed an Insights page that answers "is this actually saving time?".
 
 Live at https://weekwrap.gaylemonique.dev (Vercel, deploys from `main`).
 
-**Who it's for:** Filipino VAs and freelancers working remotely for overseas clients,
-usually several at once. Every word of copy, every sample and the AI prompts are
-written for that user and their client (another country and time zone, reading the
-report at the start of their day). Don't generalize the product to "anyone who
+**Who it's for:** Filipino general and executive VAs supporting US solo founders,
+coaches and small-business owners, usually several at once. Every word of copy, every sample and the AI prompts are
+written for that user and their client (in the US, several time zones behind, busy running
+the business, reading the report at the start of their day). Don't generalize the product to "anyone who
 reports to clients": new features must make the VA's EOW/EOD report faster or more
 trustworthy.
 

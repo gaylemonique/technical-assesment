@@ -57,9 +57,9 @@ describe("buildReportMessages", () => {
     expect(REPORT_SYSTEM_PROMPT).toMatch(/hoursWorked/);
   });
 
-  it("writes for a Filipino VA's overseas client and keeps their time zones as given", () => {
+  it("writes for a Filipino VA's US small-business client and keeps their time zones as given", () => {
     expect(REPORT_SYSTEM_PROMPT).toMatch(/Filipino virtual assistant/);
-    expect(REPORT_SYSTEM_PROMPT).toMatch(/overseas client/);
+    expect(REPORT_SYSTEM_PROMPT).toMatch(/US client/);
     expect(REPORT_SYSTEM_PROMPT).toMatch(/never convert or guess/);
   });
 
