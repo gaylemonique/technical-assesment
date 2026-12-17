@@ -7,7 +7,8 @@ export type BadgeTone = "neutral" | "accent" | "warning" | "danger";
 const toneClasses: Record<BadgeTone, string> = {
   neutral: "bg-surface-muted text-ink-muted",
   accent: "bg-accent-soft text-accent",
-  warning: "bg-warning-soft text-warning",
+  // Highlighter: reserved for what needs the VA's attention.
+  warning: "bg-mark text-mark-ink",
   danger: "bg-error-soft text-error",
 };
 
@@ -19,7 +20,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        "text-caption inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-medium",
+        "text-caption inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 font-semibold",
         toneClasses[tone],
         className,
       )}

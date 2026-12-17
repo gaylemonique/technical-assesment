@@ -18,7 +18,10 @@ describe("PalettePicker", () => {
   it("marks the saved palette as selected", () => {
     render(<PalettePicker palette="plum" />);
     expect(screen.getByRole("radio", { name: "Plum" })).toHaveAttribute("aria-checked", "true");
-    expect(screen.getByRole("radio", { name: "Mono" })).toHaveAttribute("aria-checked", "false");
+    expect(screen.getByRole("radio", { name: "Ballpoint" })).toHaveAttribute(
+      "aria-checked",
+      "false",
+    );
   });
 
   it("recolours the app at once and saves the choice", async () => {
@@ -32,12 +35,12 @@ describe("PalettePicker", () => {
     expect(await screen.findByText("Ocean palette saved.")).toBeInTheDocument();
   });
 
-  it("removes the attribute for Mono, the default look", async () => {
+  it("removes the attribute for Ballpoint, the default look", async () => {
     updateAppearance.mockResolvedValue({ ok: true, data: {} });
     document.documentElement.dataset.palette = "teal";
     render(<PalettePicker palette="teal" />);
 
-    await userEvent.click(screen.getByRole("radio", { name: "Mono" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Ballpoint" }));
 
     expect(document.documentElement.dataset.palette).toBeUndefined();
   });
@@ -52,7 +55,10 @@ describe("PalettePicker", () => {
     await userEvent.click(screen.getByRole("radio", { name: "Ember" }));
 
     await waitFor(() => expect(document.documentElement.dataset.palette).toBeUndefined());
-    expect(screen.getByRole("radio", { name: "Mono" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("radio", { name: "Ballpoint" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
     expect(screen.getByText(/Couldn't save the palette/)).toBeInTheDocument();
   });
 });

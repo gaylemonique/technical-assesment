@@ -19,8 +19,8 @@ export function isActiveHref(pathname: string | null, href: string): boolean {
 }
 
 /**
- * Main navigation: a pill group with one ink indicator that slides to the
- * current page. `pathname` is null while the active route is unknown.
+ * Main navigation: plain text tabs with one ballpoint underline that slides to
+ * the current page. `pathname` is null while the active route is unknown.
  */
 export function NavLinks({ pathname }: { pathname: string | null }) {
   // The link just clicked, so the indicator moves on click rather than when
@@ -80,14 +80,11 @@ export function NavLinks({ pathname }: { pathname: string | null }) {
 
   return (
     // Phones: full width with equal-width links, so all four fit at 320px.
-    <ul
-      ref={listRef}
-      className="bg-surface relative flex items-center rounded-full p-0.5 shadow-[var(--shadow-soft)] sm:gap-0.5 sm:p-1"
-    >
+    <ul ref={listRef} className="relative flex items-center sm:gap-1">
       <span
         ref={indicatorRef}
         aria-hidden
-        className="nav-indicator bg-accent absolute top-0.5 bottom-0.5 left-0 rounded-full opacity-0 transition-[transform,width,opacity] duration-[420ms] ease-[var(--ease-soft)] sm:top-1 sm:bottom-1"
+        className="nav-indicator bg-accent absolute bottom-0 left-0 h-0.5 opacity-0 transition-[transform,width,opacity] duration-[420ms] ease-[var(--ease-soft)]"
       />
       {NAV_ITEMS.map((item) => {
         const shown = item.href === shownHref;
@@ -99,11 +96,11 @@ export function NavLinks({ pathname }: { pathname: string | null }) {
               aria-current={isActiveHref(pathname, item.href) ? "page" : undefined}
               onClick={(event) => handleClick(event, item.href)}
               className={cn(
-                "focus-ring pressable hit-area relative block rounded-full px-1.5 py-1.5 text-center text-sm font-medium whitespace-nowrap sm:px-3.5",
-                shown ? "text-accent-ink" : "text-ink-muted hover:text-ink hover:bg-ink/[0.05]",
+                "focus-ring hit-area relative block rounded-sm px-1.5 py-2.5 text-center text-sm font-semibold whitespace-nowrap transition-colors duration-200 sm:px-3 sm:py-4",
+                shown ? "text-ink" : "text-ink-muted hover:text-ink",
               )}
             >
-              <PendingShimmer tone={shown ? "light" : "muted"} />
+              <PendingShimmer tone="muted" />
               <span className="relative">{item.label}</span>
             </Link>
           </li>
@@ -121,7 +118,7 @@ function PendingShimmer({ tone }: { tone: "light" | "muted" }) {
       aria-hidden
       data-pending={pending}
       data-tone={tone}
-      className="nav-pending pointer-events-none absolute inset-0 rounded-full"
+      className="nav-pending pointer-events-none absolute inset-x-0 inset-y-2 rounded-sm"
     />
   );
 }

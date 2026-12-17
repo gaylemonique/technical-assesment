@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 export const HEADLINE_PHRASES = [
   "EOW report",
   "EOD update",
-  "Friday client report",
+  "Friday report",
   "weekly wrap-up",
 ] as const;
 
@@ -74,8 +74,11 @@ export function RotatingHeadline({ id, className }: { id?: string; className?: s
     <h1 id={id} className={className}>
       <span className="sr-only">Your EOW and EOD reports, written in a minute.</span>
       <span aria-hidden>
-        Your <span className="whitespace-nowrap">{shown}</span>
-        {animate && <span className="type-caret" />},
+        {/* One line from sm up, so typing never reflows the page below it. */}
+        <span className="sm:whitespace-nowrap">
+          Your <span className="whitespace-nowrap">{shown}</span>
+          {animate && <span className="type-caret" />},
+        </span>
         <br />
         written in a minute.
       </span>

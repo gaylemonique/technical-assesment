@@ -5,15 +5,15 @@ import { cn } from "@/lib/utils";
 const controlClasses = cn(
   "w-full rounded-md border border-line-input bg-surface text-ink placeholder:text-ink-muted",
   "transition-[border-color,box-shadow] duration-200 ease-[var(--ease-soft)] hover:border-ink-muted",
-  // Focus: a black border with a soft grey halo.
-  "outline-none focus-visible:border-ink focus-visible:shadow-[0_0_0_3px_oklch(0_0_0/0.08)]",
+  // Focus: the border turns ballpoint blue and doubles in weight.
+  "outline-none focus-visible:border-accent focus-visible:shadow-[0_0_0_1px_var(--accent)]",
   "disabled:cursor-not-allowed disabled:opacity-60",
   // Invalid fields get the red error edge (errors are the one use of red).
-  "aria-invalid:border-error aria-invalid:focus-visible:border-error aria-invalid:focus-visible:shadow-[0_0_0_3px_var(--error-soft)]",
+  "aria-invalid:border-error aria-invalid:focus-visible:border-error aria-invalid:focus-visible:shadow-[0_0_0_1px_var(--error)]",
 );
 
 export function Label({ className, ...props }: ComponentProps<"label">) {
-  return <label className={cn("text-ink block text-sm font-medium", className)} {...props} />;
+  return <label className={cn("text-ink block text-sm font-semibold", className)} {...props} />;
 }
 
 export function Input({ className, ...props }: ComponentProps<"input">) {

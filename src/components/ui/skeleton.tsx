@@ -8,7 +8,7 @@ export function Skeleton({ className, ...props }: ComponentProps<"div">) {
       aria-hidden
       // A soft highlight sweeping across, rather than the whole block blinking.
       className={cn(
-        "animate-shimmer rounded-md bg-[linear-gradient(90deg,var(--surface-muted)_25%,#f8f8f6_50%,var(--surface-muted)_75%)] bg-[length:200%_100%]",
+        "animate-shimmer rounded-md bg-[linear-gradient(90deg,var(--surface-muted)_25%,var(--surface)_50%,var(--surface-muted)_75%)] bg-[length:200%_100%]",
         className,
       )}
       {...props}

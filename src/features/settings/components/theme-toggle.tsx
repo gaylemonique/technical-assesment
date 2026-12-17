@@ -73,7 +73,7 @@ export function ThemeToggle({ className }: { className?: string }) {
         title={label}
         aria-busy={isSaving}
         className={cn(
-          "focus-ring pressable hit-area bg-surface text-ink-muted hover:text-ink inline-flex size-9 items-center justify-center rounded-full shadow-[var(--shadow-soft)]",
+          "focus-ring pressable hit-area text-ink-muted hover:bg-ink/[0.06] hover:text-ink inline-flex size-9 items-center justify-center rounded-md",
           className,
         )}
       >
