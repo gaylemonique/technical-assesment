@@ -20,34 +20,33 @@ import { NavLinks } from "./nav-links";
 
 export function SiteHeader() {
   return (
-    // Sticky from sm up, so the nav stays one tap away on long reports (on phones
-    // the two-row header would eat too much screen). A solid masthead with a rule
-    // under it: the nav's underline sits on that rule.
-    <header className="border-line-strong bg-paper top-0 z-30 border-b sm:sticky">
-      <div className="mx-auto flex max-w-6xl flex-col gap-1 px-4 pt-3 sm:flex-row sm:items-center sm:justify-between sm:px-8 sm:pt-0">
+    // Sticky from sm up, so the nav stays one tap away on long reports (on phones the two-row header would eat too much screen). It frosts once the
+    // page scrolls under it (header-on-scroll in globals.css).
+    <header className="header-on-scroll top-0 z-30 backdrop-blur-md backdrop-saturate-150 sm:sticky">
+      <div className="mx-auto flex max-w-5xl flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-4">
         <div className="flex items-center justify-between gap-3">
           {/* The logo goes back to the welcome screen; "New report" in the nav is the form. */}
           <Link
             href={WELCOME_HREF}
-            className="focus-ring font-display text-ink flex items-center gap-2.5 rounded-sm text-[1.375rem] leading-none font-semibold tracking-[-0.02em]"
+            className="focus-ring text-ink flex items-center gap-2 rounded-md text-[1.0625rem] font-bold tracking-tight"
           >
             <WeekwrapMark />
             Weekwrap
           </Link>
           {/* Phones: theme and Settings sit beside the logo, so the nav row keeps all four links. */}
-          <div className="flex items-center gap-1 sm:hidden">
+          <div className="flex items-center gap-2 sm:hidden">
             <ThemeToggle />
             <SettingsLink />
           </div>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2">
           <nav aria-label="Main" className="min-w-0 flex-1 sm:flex-none">
             {/* The active link depends on the URL, so it streams in; the fallback is the same nav without highlighting. */}
             <Suspense fallback={<NavLinks pathname={null} />}>
               <ActiveNav />
             </Suspense>
           </nav>
-          <div className="hidden items-center gap-1 sm:flex">
+          <div className="hidden items-center gap-2 sm:flex">
             <ThemeToggle />
             <SettingsLink />
           </div>
@@ -65,7 +64,7 @@ function SettingsLink({ className }: { className?: string }) {
       aria-label="Settings"
       title="Settings"
       className={cn(
-        "focus-ring pressable hit-area text-ink-muted hover:bg-ink/[0.06] hover:text-ink inline-flex size-9 items-center justify-center rounded-md",
+        "focus-ring pressable hit-area bg-surface text-ink-muted hover:text-ink inline-flex size-9 items-center justify-center rounded-full shadow-[var(--shadow-soft)]",
         className,
       )}
     >

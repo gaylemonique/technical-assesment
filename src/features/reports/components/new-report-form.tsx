@@ -402,7 +402,7 @@ export function NewReportForm({
                 onClick={fillFromDailies}
                 disabled={isPending || isLoadingDailies}
                 aria-busy={isLoadingDailies}
-                className="focus-ring hit-area text-accent decoration-accent/40 hover:decoration-accent rounded-sm text-sm font-semibold whitespace-nowrap underline underline-offset-2 disabled:opacity-50"
+                className="focus-ring hit-area text-ink decoration-ink/30 hover:decoration-ink rounded-sm text-sm font-medium whitespace-nowrap underline underline-offset-2 disabled:opacity-50"
               >
                 {isLoadingDailies ? "Loading dailies…" : "Fill from this week's dailies"}
               </button>
@@ -414,7 +414,7 @@ export function NewReportForm({
                 setNotesTouched(true);
               }}
               disabled={isPending}
-              className="focus-ring hit-area text-ink-muted decoration-ink-muted/40 hover:text-ink hover:decoration-ink rounded-sm text-sm font-medium whitespace-nowrap underline underline-offset-2 disabled:opacity-50"
+              className="focus-ring hit-area text-ink decoration-ink/30 hover:decoration-ink rounded-sm text-sm font-medium whitespace-nowrap underline underline-offset-2 disabled:opacity-50"
             >
               Paste sample notes
             </button>
@@ -433,7 +433,7 @@ export function NewReportForm({
           placeholder={
             "Paste your notes as they are: bullet points, Slack snippets, half sentences.\n\nmon - inbox zero, booked Dana for the podcast\ntue - newsletter draft sent for review…"
           }
-          className="pad min-h-48 resize-y sm:min-h-64"
+          className="min-h-48 resize-y font-[inherit] sm:min-h-64"
           aria-invalid={notesError ? true : undefined}
           aria-describedby={notesError ? `${ids.notesCount} ${ids.notesError}` : ids.notesCount}
           disabled={isPending}
@@ -461,7 +461,7 @@ export function NewReportForm({
         disabled={isPending}
       />
 
-      <div className="border-line-strong space-y-3 border-t pt-5">
+      <div className="border-line space-y-3 border-t pt-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <Button type="submit" loading={isPending} disabled={!isValid} className="sm:min-w-44">
             {isPending ? "Drafting…" : "Generate report"}

@@ -75,7 +75,7 @@ export function Dialog({
     >
       <div className="space-y-4 p-5 sm:p-6">
         <div className="flex items-start justify-between gap-4">
-          <h2 id={titleId} className="font-display text-figure">
+          <h2 id={titleId} className="text-section font-semibold">
             {title}
           </h2>
           <button

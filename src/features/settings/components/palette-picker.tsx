@@ -11,8 +11,7 @@ import type { Palette } from "../schemas";
 
 /** Swatch colours for the picker: each palette's light and dark accent (see globals.css). */
 export const PALETTE_OPTIONS = [
-  // The default look. Stored as "mono" (the name predates the blue).
-  { value: "mono", label: "Ballpoint", light: "#2536a8", dark: "#a9b6ff" },
+  { value: "mono", label: "Mono", light: "#171717", dark: "#ededed" },
   { value: "ocean", label: "Ocean", light: "#1d4ed8", dark: "#7aa7ff" },
   { value: "teal", label: "Teal", light: "#0f766e", dark: "#4fd1c5" },
   { value: "forest", label: "Forest", light: "#166534", dark: "#5fd38a" },
@@ -60,8 +59,8 @@ export function PalettePicker({ palette: initial }: { palette: Palette }) {
       <div className="space-y-1">
         <CardTitle id={legendId}>Colour palette</CardTitle>
         <p className="text-ink-muted text-sm">
-          Recolours buttons, links and selected options, in light and dark. The highlighter stays
-          yellow. Saves as soon as you pick one.
+          Recolours buttons, highlights and selected options, in light and dark. Saves as soon as
+          you pick one.
         </p>
       </div>
       <div
@@ -80,10 +79,10 @@ export function PalettePicker({ palette: initial }: { palette: Palette }) {
               aria-checked={selected}
               onClick={() => choose(option.value)}
               className={cn(
-                "focus-ring pressable hover:bg-ink/[0.05] flex flex-col items-center gap-2 rounded-md border px-2 py-3 text-sm",
+                "focus-ring pressable bg-surface-muted hover:bg-ink/[0.07] flex flex-col items-center gap-2 rounded-md border-2 px-2 py-3 text-sm",
                 selected
-                  ? "border-accent text-ink font-semibold shadow-[0_0_0_1px_var(--accent)]"
-                  : "text-ink-muted border-line-strong",
+                  ? "border-accent text-ink font-semibold"
+                  : "text-ink-muted border-transparent",
               )}
             >
               <span

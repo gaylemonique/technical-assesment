@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { IBM_Plex_Mono, Newsreader, Schibsted_Grotesk } from "next/font/google";
+import { Schibsted_Grotesk, Source_Serif_4 } from "next/font/google";
 
 import { SiteHeader } from "@/components/layout/site-header";
 import { DISPLAY_SCRIPT } from "@/features/settings/display";
@@ -13,20 +13,12 @@ const schibsted = Schibsted_Grotesk({
   subsets: ["latin"],
 });
 
-// Anything meant to be read: page titles and the report the client receives.
-// The optical-size axis gives headlines finer detail and body text sturdier strokes.
-const newsreader = Newsreader({
-  variable: "--font-newsreader",
+// Used only for the report preview: the part the client actually reads.
+// The optical-size axis gives body-size text sturdier strokes and looser spacing.
+const sourceSerif = Source_Serif_4({
+  variable: "--font-source-serif",
   subsets: ["latin"],
-  style: ["normal", "italic"],
   axes: ["opsz"],
-});
-
-// Raw notes, exactly as typed (the yellow pad).
-const plexMono = IBM_Plex_Mono({
-  variable: "--font-plex-mono",
-  subsets: ["latin"],
-  weight: ["400", "500"],
 });
 
 export const metadata: Metadata = {
@@ -42,8 +34,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   // Browser chrome follows the OS theme (a page-picked theme can't reach this tag).
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f0f1ec" },
-    { media: "(prefers-color-scheme: dark)", color: "#10131b" },
+    { media: "(prefers-color-scheme: light)", color: "#f7f7f7" },
+    { media: "(prefers-color-scheme: dark)", color: "#0f0f0f" },
   ],
 };
 
@@ -53,7 +45,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     // <html> before React hydrates, so the server and client attributes differ.
     <html
       lang="en"
-      className={`${schibsted.variable} ${newsreader.variable} ${plexMono.variable} h-full antialiased`}
+      className={`${schibsted.variable} ${sourceSerif.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <head>
@@ -71,7 +63,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <main
           id="main"
           tabIndex={-1}
-          className="mx-auto w-full max-w-6xl flex-1 px-4 pt-8 pb-20 outline-none sm:px-8 sm:pt-12"
+          className="mx-auto w-full max-w-5xl flex-1 px-4 pt-6 pb-16 outline-none sm:px-6 sm:pt-10"
         >
           {children}
         </main>

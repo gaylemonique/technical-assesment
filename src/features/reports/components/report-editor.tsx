@@ -192,7 +192,7 @@ export function ReportEditor({ report: initialReport, contactName, sender }: Rep
         History
       </Link>
 
-      <header className="border-line-strong mt-3 mb-6 flex flex-col gap-4 border-b pb-5 sm:mb-8 sm:pb-6 lg:flex-row lg:items-end lg:justify-between">
+      <header className="mt-3 mb-6 flex flex-col gap-3 sm:mb-8 lg:flex-row lg:items-end lg:justify-between">
         <div className="space-y-2">
           <h1 className="text-ink text-title">{report.clientName}</h1>
           <p className="text-ink-muted">
@@ -234,7 +234,7 @@ export function ReportEditor({ report: initialReport, contactName, sender }: Rep
 
       {notice && <Alert tone="success" title={notice} className="mb-6" />}
 
-      {/* Above everything else: whether last time's promises are covered is the
+      {/* Above the two columns: whether last time's promises are covered is the
           one thing to settle before this report goes out. */}
       <FollowUpsPanel
         followUps={report.followUps}
@@ -243,12 +243,12 @@ export function ReportEditor({ report: initialReport, contactName, sender }: Rep
         nextWeek={draft.nextWeek.map((entry) => entry.text)}
         onAddToNextWeek={addToNextWeek}
         canAdd={draft.nextWeek.length < NEXT_WEEK_MAX}
-        className="mb-8"
+        className="mb-6 sm:mb-8"
       />
 
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] lg:gap-10">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)]">
         <div className="min-w-0 space-y-5">
-          <div className="border-line bg-paper sticky top-0 z-10 -mx-4 flex items-center justify-between gap-3 border-b px-4 py-3 sm:top-[3.25rem] sm:mx-0 sm:px-0">
+          <div className="border-line bg-paper/90 sticky top-0 z-10 -mx-4 flex items-center justify-between gap-3 border-b px-4 py-3 backdrop-blur sm:top-[4.25rem] sm:mx-0 sm:px-0">
             <p aria-live="polite" className={cn("text-sm font-medium", status.tone)}>
               {status.text}
             </p>
@@ -331,7 +331,7 @@ export function ReportEditor({ report: initialReport, contactName, sender }: Rep
 
         {/* Single column (phones, tablets): preview and Copy first, since reading
             and copying is the main job there; the edit fields follow. */}
-        <aside className="order-first min-w-0 space-y-6 lg:sticky lg:top-20 lg:order-none lg:self-start">
+        <aside className="order-first min-w-0 space-y-6 lg:sticky lg:top-[5.5rem] lg:order-none lg:self-start">
           <ReportPreview
             reportId={report.id}
             content={content}
@@ -346,7 +346,7 @@ export function ReportEditor({ report: initialReport, contactName, sender }: Rep
             <summary className="focus-ring text-ink cursor-pointer rounded-sm py-3 text-sm font-medium select-none">
               Original notes
             </summary>
-            <pre className="pad text-ink mb-3 max-h-80 overflow-auto rounded-sm break-words whitespace-pre-wrap">
+            <pre className="text-ink-muted max-h-80 overflow-auto overscroll-contain pb-3 font-sans text-sm leading-relaxed break-words whitespace-pre-wrap">
               {report.rawNotes}
             </pre>
           </details>

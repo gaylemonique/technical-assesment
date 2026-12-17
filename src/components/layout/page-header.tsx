@@ -13,11 +13,11 @@ export function PageHeader({ title, description, actions, className }: PageHeade
   return (
     <div
       className={cn(
-        "border-line-strong mb-6 flex flex-col gap-4 border-b pb-5 sm:mb-8 sm:flex-row sm:items-end sm:justify-between sm:pb-6",
+        "mb-6 flex flex-col gap-3 sm:mb-8 sm:flex-row sm:items-end sm:justify-between",
         className,
       )}
     >
-      <div className="space-y-2">
+      <div className="space-y-1.5">
         <h1 className="text-ink text-title">{title}</h1>
         {description && <p className="text-ink-muted max-w-intro">{description}</p>}
       </div>
