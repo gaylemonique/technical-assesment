@@ -81,14 +81,15 @@ the browser.
 
 The rule: if it didn't make the VA's EOW report faster or more trustworthy, it waited.
 
-| Cut                                                   | Why                                                                                                                              |
-| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| Sending the email or Slack message for you            | The VA's name is on every report, so the VA presses send. It also avoids asking for inbox or Slack access on day one.            |
-| Pulling notes from Slack, Asana, ClickUp or calendars | Every client uses a different stack. Pasting works with all of them; integrations come once real usage shows which tools matter. |
-| Real sign-up and login                                | Guest accounts make it one click to try. Row-level security is already per user, so email sign-in is a small addition.           |
-| Team accounts and a client portal                     | One VA, several clients, is the core case. Sharing adds permission work before the single-VA loop is proven.                     |
-| Time tracking and invoicing                           | VAs already use tools for that. Weekwrap only reports the hours line the VA writes in their notes.                               |
-| A mobile app                                          | Reports get written at a desk at the end of the day or week. The site works on a phone.                                          |
+| Cut                                                   | Why                                                                                                                                                                                                                               |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sending the email or Slack message for you            | The VA's name is on every report, so the VA presses send. It also avoids asking for inbox or Slack access on day one.                                                                                                             |
+| Pulling notes from Slack, Asana, ClickUp or calendars | Every client uses a different stack. Pasting works with all of them; integrations come once real usage shows which tools matter. The Friday check already reads what matters most: the VA's own dailies and last week's promises. |
+| Real sign-up and login                                | Guest accounts make it one click to try. Row-level security is already per user, so email sign-in is a small addition.                                                                                                            |
+| Team accounts and a client portal                     | One VA, several clients, is the core case. Sharing adds permission work before the single-VA loop is proven.                                                                                                                      |
+| Time tracking and invoicing                           | VAs already use tools for that. Weekwrap only reports the hours line the VA writes in their notes.                                                                                                                                |
+| A mobile app                                          | Reports get written at a desk at the end of the day or week. The site works on a phone.                                                                                                                                           |
+| Letting the Friday check act on its own               | It only reads and asks. The VA decides what goes into the notes, so there is nothing to undo.                                                                                                                                     |
 
 ## How I'd know it's working
 
