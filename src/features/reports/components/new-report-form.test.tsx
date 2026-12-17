@@ -29,6 +29,7 @@ const projectActions = vi.hoisted(() => ({ createProjectAction: vi.fn() }));
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
 
 vi.mock("../actions", () => reportActions);
+vi.mock("@/features/agent/actions", () => ({ prepareWeekAction: vi.fn() }));
 vi.mock("@/features/clients/actions", () => clientActions);
 vi.mock("@/features/projects/actions", () => projectActions);
 vi.mock("next/navigation", () => ({ useRouter: () => router }));

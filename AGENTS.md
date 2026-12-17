@@ -79,7 +79,8 @@ src/
     components/           UI specific to this feature.
   components/ui/          Generic, reusable UI primitives (Button, Textarea, ...).
   lib/
-    ai/                   Claude client, report prompt, style learner, error mapping.
+    ai/                   Claude client, report prompt, style learner, the Friday
+                          agent's tool loop (week-prep-agent.ts), error mapping.
     supabase/             Clients (server, session refresh), auth helper, DB types.
     action-result.ts      ActionResult type, AppError, error → result mapping.
     env.ts                Server env, validated with Zod (server-only).
@@ -156,6 +157,10 @@ Server component ──► queries.ts ──► repository.ts ──► Supabase
 - Never put user notes in the system prompt; they go in the user message. That
   includes style notes, project titles and descriptions, and previous commitments:
   each goes in its own tagged block, escaped so it can't close the tag early.
+- Agent tools (the Friday check) take no inputs: each reads only the client, project
+  and week the user already picked, through the user's RLS session, so the model can't
+  point a tool at other data. Cap the loop's turns and return tool failures to the
+  model as `is_error` results instead of throwing.
 
 **UI**
 
