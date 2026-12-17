@@ -11,6 +11,7 @@ import {
   MARK_TILE_RADIUS,
   MARK_VIEWBOX,
 } from "@/components/brand/mark";
+import { buttonStyles } from "@/components/ui/button";
 import { WELCOME_HREF } from "@/features/onboarding/welcome";
 import { ThemeToggle } from "@/features/settings/components/theme-toggle";
 import { cn } from "@/lib/utils";
@@ -37,10 +38,11 @@ export function SiteHeader() {
           <div className="flex items-center gap-2 sm:hidden">
             <ThemeToggle />
             <SettingsLink />
+            <StartLink />
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <nav aria-label="Main" className="min-w-0 flex-1 sm:flex-none">
+          <nav aria-label="Main" className="app-only min-w-0 flex-1 sm:flex-none">
             {/* The active link depends on the URL, so it streams in; the fallback is the same nav without highlighting. */}
             <Suspense fallback={<NavLinks pathname={null} />}>
               <ActiveNav />
@@ -49,10 +51,20 @@ export function SiteHeader() {
           <div className="hidden items-center gap-2 sm:flex">
             <ThemeToggle />
             <SettingsLink />
+            <StartLink />
           </div>
         </div>
       </div>
     </header>
+  );
+}
+
+/** Only on the welcome screen, where it replaces the app nav: one way in, not five. */
+function StartLink() {
+  return (
+    <Link href="/?start" className={cn("welcome-only", buttonStyles({ size: "sm" }))}>
+      Start
+    </Link>
   );
 }
 
@@ -64,7 +76,7 @@ function SettingsLink({ className }: { className?: string }) {
       aria-label="Settings"
       title="Settings"
       className={cn(
-        "focus-ring pressable hit-area bg-surface text-ink-muted hover:text-ink inline-flex size-9 items-center justify-center rounded-full shadow-[var(--shadow-soft)]",
+        "app-only focus-ring pressable hit-area bg-surface text-ink-muted hover:text-ink inline-flex size-9 items-center justify-center rounded-full shadow-[var(--shadow-soft)]",
         className,
       )}
     >

@@ -16,7 +16,8 @@ import { RotatingHeadline } from "./rotating-headline";
  */
 export function Welcome({ returning = false }: { returning?: boolean }) {
   return (
-    <div className="space-y-16 sm:space-y-24">
+    // data-welcome swaps the app nav in the header for a single Start link (globals.css).
+    <div data-welcome className="space-y-16 sm:space-y-24">
       <section
         aria-labelledby="welcome-title"
         className="grid items-center gap-10 sm:pt-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-14"

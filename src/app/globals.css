@@ -573,3 +573,15 @@ html[data-motion="reduce"] {
     transition: none !important;
   }
 }
+
+/* The welcome screen is a front door, not the app: its header shows a Start link in place of
+   the nav and Settings. Unlayered, so it wins over the display utilities on those elements. */
+.welcome-only {
+  display: none !important;
+}
+body:has([data-welcome]) .app-only {
+  display: none !important;
+}
+body:has([data-welcome]) .welcome-only {
+  display: inline-flex !important;
+}
