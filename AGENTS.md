@@ -23,13 +23,14 @@ trustworthy.
 
 ### Domain
 
-| Concept    | Meaning                                                                                                                     |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Client     | Who the reports are for. Has a tone, style notes and a usual report kind (`weekly` or `daily`).                             |
-| Project    | A titled piece of work for one client, with an optional description given to the AI. Can be archived. Optional on a report. |
-| Report     | One `kind` (`weekly`/`daily`) for one `report_date` (a weekly's Monday, or a daily's day), optionally about one project.    |
-| Follow-ups | The previous report's commitments (same client and project) and whether this report's notes cover them.                     |
-| Settings   | Per user: sign-off name and line, theme, palette, text size, density, reduced motion.                                       |
+| Concept      | Meaning                                                                                                                                                                   |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Client       | Who the reports are for. Has a tone, style notes and a usual report kind (`weekly` or `daily`).                                                                           |
+| Project      | A titled piece of work for one client, with an optional description given to the AI. Can be archived. Optional on a report.                                               |
+| Report       | One `kind` (`weekly`/`daily`) for one `report_date` (a weekly's Monday, or a daily's day), optionally about one project.                                                  |
+| Follow-ups   | The previous report's commitments (same client and project) and whether this report's notes cover them.                                                                   |
+| Friday check | Before a weekly, an agent (`features/agent`) reads the week's dailies, last report's commitments and style notes, then asks the VA about gaps; answers go into the notes. |
+| Settings     | Per user: sign-off name and line, theme, palette, text size, density, reduced motion.                                                                                     |
 
 ## Stack
 
@@ -69,7 +70,7 @@ src/
   app/                    Routes only: pages, layouts, loading/error states.
                           Thin: fetch via feature queries, render feature components.
   features/<feature>/     Everything for one domain area (reports, clients, projects,
-                          settings, onboarding):
+                          settings, onboarding, agent):
     schemas.ts            Zod schemas + domain types. The contract for the feature.
     actions.ts            "use server" actions: the UI's only write path.
     service.ts            Use cases / business rules (server-only).
