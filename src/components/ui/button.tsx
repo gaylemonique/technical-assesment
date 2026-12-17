@@ -20,8 +20,11 @@ const variantClasses: Record<ButtonVariant, string> = {
 
 // Compact on desktop; phones keep the 44px touch height.
 const sizeClasses: Record<ButtonSize, string> = {
-  sm: "h-8 gap-1.5 px-3 text-sm",
-  md: "h-11 gap-2 px-4.5 text-[0.9375rem] sm:h-10",
+  // A leading icon carries its own inner whitespace, so that side gets 2px less
+  // padding and the label still looks centred. Small buttons keep their 32px
+  // look but take a 44px hit area.
+  sm: "hit-area h-8 gap-1.5 px-3 text-sm has-[>svg:first-child]:pl-2.5",
+  md: "h-11 gap-2 px-4.5 text-[0.9375rem] has-[>svg:first-child]:pl-4 sm:h-10",
 };
 
 /** Class names for anything that should look like a button (e.g. a Next `Link`). */

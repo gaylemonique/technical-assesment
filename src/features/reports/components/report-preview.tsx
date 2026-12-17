@@ -96,7 +96,7 @@ export function ReportPreview({ reportId, content, context, onCopied }: ReportPr
         ) : (
           <pre
             className={cn(
-              "text-ink bg-surface max-h-[34rem] overflow-auto rounded-md px-6 py-7 break-words whitespace-pre-wrap sm:px-8",
+              "text-ink bg-surface max-h-[34rem] overflow-auto overscroll-contain rounded-md px-6 py-7 break-words whitespace-pre-wrap sm:px-8",
               // The transparent border is what forced-colors mode draws once it drops the shadow.
               "border border-transparent shadow-[var(--shadow-float)]",
               format === "email"

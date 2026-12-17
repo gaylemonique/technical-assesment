@@ -58,6 +58,8 @@
   /* Strong ease-out for responses to input; a softer one for gentle reveals. */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  /* For things that move across the screen while staying on it (the nav indicator). */
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 
   /* Theme (Settings): follows the OS unless the user picks one (see below). */
   color-scheme: light dark;
@@ -226,6 +228,14 @@ label {
 svg.lucide * {
   vector-effect: non-scaling-stroke;
 }
+/* 1.75px sits between the 1.5px that suits regular text and the 2px for semibold. */
+svg.lucide {
+  stroke-width: 1.75;
+}
+/* A quicker spinner reads as a quicker app; the wait itself is the same. */
+.animate-spin {
+  animation-duration: 0.7s;
+}
 
 /*
  * Shared press feedback. Colors and shadows ease softly (200ms); the press
@@ -239,7 +249,7 @@ svg.lucide * {
   @media (prefers-reduced-motion: no-preference) {
     /* The press: a quick, gentle squeeze. */
     &:active:not(:disabled) {
-      transform: scale(0.96);
+      transform: scale(0.97);
       transition-duration: 100ms;
     }
   }
@@ -322,6 +332,27 @@ svg.lucide * {
   }
 }
 
+/*
+ * The frosted header is a translucent layer, so it follows the two settings
+ * that ask for less of that: solid when transparency is reduced, and a real
+ * edge when more contrast is wanted.
+ */
+@media (prefers-reduced-transparency: reduce) {
+  .header-on-scroll {
+    animation: none;
+    background-color: var(--paper);
+    backdrop-filter: none;
+  }
+}
+@media (prefers-contrast: more) {
+  .header-on-scroll {
+    animation: none;
+    background-color: var(--paper);
+    backdrop-filter: none;
+    border-bottom: 1px solid var(--ink);
+  }
+}
+
 /* The welcome headline's typing caret: a thin ink bar that blinks between edits. */
 .type-caret {
   display: inline-block;
@@ -335,6 +366,29 @@ svg.lucide * {
 @keyframes caret-blink {
   50% {
     opacity: 0;
+  }
+}
+
+/*
+ * A short list arriving together (the Friday check's working steps): each line
+ * follows the last by a few tens of milliseconds, never long enough to wait on.
+ */
+.stagger-in > * {
+  animation: stagger-in 300ms var(--ease-out) backwards;
+}
+.stagger-in > :nth-child(2) {
+  animation-delay: 60ms;
+}
+.stagger-in > :nth-child(3) {
+  animation-delay: 110ms;
+}
+.stagger-in > :nth-child(n + 4) {
+  animation-delay: 150ms;
+}
+@keyframes stagger-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
   }
 }
 
@@ -418,7 +472,8 @@ dialog[open]::backdrop {
     transform: none !important;
   }
   /* Page entrance becomes a plain fade. */
-  .animate-page-in {
+  .animate-page-in,
+  .stagger-in > * {
     animation-name: fade-only;
   }
   .animate-shimmer,
@@ -502,7 +557,8 @@ html[data-motion="reduce"] {
   & .fade-in {
     transform: none !important;
   }
-  & .animate-page-in {
+  & .animate-page-in,
+  & .stagger-in > * {
     animation-name: fade-only;
   }
   & .animate-shimmer,
@@ -516,4 +572,16 @@ html[data-motion="reduce"] {
   & .nav-indicator {
     transition: none !important;
   }
+}
+
+/* The welcome screen is a front door, not the app: its header shows a Start link in place of
+   the nav and Settings. Unlayered, so it wins over the display utilities on those elements. */
+.welcome-only {
+  display: none !important;
+}
+body:has([data-welcome]) .app-only {
+  display: none !important;
+}
+body:has([data-welcome]) .welcome-only {
+  display: inline-flex !important;
 }

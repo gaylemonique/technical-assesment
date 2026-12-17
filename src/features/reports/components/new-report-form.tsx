@@ -8,6 +8,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { FieldError, FieldHint, Input, Label, Select, Textarea } from "@/components/ui/field";
 import { SegmentedControl } from "@/components/ui/segmented-control";
+import { WeekPrep } from "@/features/agent/components/week-prep";
 import { createClientAction } from "@/features/clients/actions";
 import type { Client } from "@/features/clients/schemas";
 import { createProjectAction } from "@/features/projects/actions";
@@ -374,12 +375,28 @@ export function NewReportForm({
         )}
       </div>
 
+      {canUseDailies && (
+        <WeekPrep
+          key={`${clientId}:${values.projectId ?? "none"}:${weekStart}`}
+          clientId={clientId}
+          projectId={values.projectId}
+          weekStart={weekStart}
+          notes={rawNotes}
+          disabled={isPending}
+          onApply={(notes) => {
+            setRawNotes(notes);
+            setNotesTouched(true);
+          }}
+        />
+      )}
+
       <div className="space-y-1.5">
-        <div className="flex items-baseline justify-between gap-4">
-          <Label htmlFor={ids.notes}>
+        {/* Wraps on a phone: with two shortcuts beside it, one line runs past the card. */}
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <Label htmlFor={ids.notes} className="whitespace-nowrap">
             {kind === "daily" ? "Today's notes" : "This week's notes"}
           </Label>
-          <div className="flex shrink-0 flex-wrap justify-end gap-x-4 gap-y-1">
+          <div className="flex flex-wrap gap-x-4 gap-y-1 sm:justify-end">
             {canUseDailies && (
               <button
                 type="button"
