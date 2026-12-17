@@ -15,7 +15,7 @@ export default function ClientsPage() {
     <div>
       <PageHeader
         title="Clients"
-        description="The overseas clients you work for. Each one's tone and style notes shape every report Weekwrap drafts for them, and projects keep a separate history for each piece of work."
+        description="The US founders and small businesses you support. Each one's tone and style notes shape every report Weekwrap drafts for them, and projects keep a separate history for each piece of work."
       />
       <Suspense fallback={<ClientsSkeleton />}>
         <ClientsLoader />

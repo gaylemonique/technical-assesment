@@ -1,17 +1,23 @@
 # Weekwrap
 
 Weekwrap writes the end-of-week (EOW) and end-of-day (EOD) reports that Filipino
-virtual assistants send to the overseas clients they work for remotely. Paste the
+virtual assistants send to the US founders and small businesses they support remotely. Paste the
 week's messy notes, get a client-ready report in under a minute.
 
 **Live:** https://weekwrap.gaylemonique.dev
 
 ## Who it's for
 
-**Filipino virtual assistants (VAs) and freelancers working remotely for overseas
-clients**, usually several clients at once. Their clients are in another country and
-time zone and judge the work largely by the reports they read at the start of their
-own day.
+**Filipino general and executive virtual assistants (VAs) supporting US solo founders,
+coaches and small-business owners**, usually several clients at once: inbox, calendar,
+newsletters, social graphics, store admin, bookkeeping hand-offs. Their clients are
+several time zones behind, are busy running the business rather than managing a VA,
+and judge the work largely by the report they read at the start of their own day.
+
+Why this group and not "VAs" in general: general VAs juggle the most clients and the
+most scattered kinds of work, so their notes are the messiest and the weekly report
+matters most. Specialist VAs (social media, e-commerce) are often judged on a
+dashboard instead of a written report.
 
 **The task it saves time on:** every Friday (and for many VAs, every evening), turning
 scattered notes, task lists and chat snippets into a polished EOW or EOD report, once
@@ -92,7 +98,7 @@ without edits.
 | Do VAs come back?         | A report for the same client the next week                              | Weekly use, per client                                                                        |
 | Does the client notice?   | Fewer "what about X?" replies; missed commitments caught before sending | Asked directly in a pilot                                                                     |
 
-Next step: a two-week pilot with five Filipino VAs, comparing their Friday reporting
+Next step: a two-week pilot with five Filipino general VAs with US clients, comparing their Friday reporting
 time before and after. If VAs generate drafts but stop copying them, the draft isn't
 trusted, and that's the first thing to fix.
 
