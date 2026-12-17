@@ -6,6 +6,8 @@ week's messy notes, get a client-ready report in under a minute.
 
 **Live:** https://weekwrap.gaylemonique.dev
 
+**Promo video (1 min):** [docs/weekwrap-promo.mp4](docs/weekwrap-promo.mp4)
+
 ## Who it's for
 
 **Filipino general and executive virtual assistants (VAs) supporting US solo founders,
